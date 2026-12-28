@@ -1,0 +1,50 @@
+{
+  "name": "contact-sheet-mcp",
+  "version": "0.1.0",
+  "description": "An MCP server that shows an AI agent many stock photos in one numbered picture, so it can choose by looking. Every photo comes with its link, credit and licence.",
+  "license": "MIT",
+  "author": "Justice Ekemezie",
+  "homepage": "https://github.com/ttebify/contact-sheet-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ttebify/contact-sheet-mcp.git"
+  },
+  "bugs": "https://github.com/ttebify/contact-sheet-mcp/issues",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "stock-photos",
+    "contact-sheet",
+    "openverse",
+    "pixabay",
+    "ai-agents"
+  ],
+  "type": "module",
+  "bin": {
+    "contact-sheet-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@types/node": "^20.19.43",
+    "typescript": "^7.1.2"
+  }
+}
