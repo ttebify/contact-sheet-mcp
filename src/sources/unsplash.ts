@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { UNSPLASH } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseList, size, valid } from "./shared.ts";
+import { badStatus, keyRefused, parseList, size, tryAgain, valid } from "./shared.ts";
 
 const SHAPE = { portrait: "portrait", landscape: "landscape", square: "squarish" } as const;
 const REFERRAL = "utm_source=contact_sheet_mcp&utm_medium=referral";
@@ -42,12 +42,16 @@ export function unsplash(net: Net, cache: Cache, key: string): Source {
         const reply = await net.json(`https://api.unsplash.com/search/photos?${params}`, { headers });
         if (reply.status === 429 || (reply.status === 403 && reply.headers.get("x-ratelimit-remaining") === "0")) {
           throw new UserError(
-            "Unsplash's hourly limit is reached (50 requests an hour for new keys). Try again later.",
+            `Unsplash's hourly limit is reached (50 requests an hour for new keys). ${tryAgain(reply, "within the hour")}`,
           );
         }
         if (reply.status === 401 || reply.status === 403)
-          throw new UserError("Unsplash didn't accept the key in UNSPLASH_ACCESS_KEY.");
-        if (reply.status !== 200) throw new UserError(`Unsplash answered with an error (${reply.status}).`);
+          throw keyRefused(
+            "Unsplash",
+            "UNSPLASH_ACCESS_KEY",
+            "https://unsplash.com/oauth/applications (the Access Key, not the Secret Key)",
+          );
+        if (reply.status !== 200) throw badStatus("Unsplash", reply.status);
         return parseList(reply, "Unsplash", "results");
       });
       return valid(body, "results", Item).flatMap((item): Photo[] => {

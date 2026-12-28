@@ -36,10 +36,11 @@ export interface MoreInput {
 }
 
 /** Remembers which photo is behind each number. `usual` are the sources searched when none are named. */
-export function createSession(sources: Source[], usual: SourceId[], net: Net) {
+export function createSession(sources: Source[], usual: SourceId[], net: Net, setup = new Map<SourceId, string>()) {
   const ids = sources.map((source) => source.id);
   const sheets = new Map<string, { photos: Photo[]; search: Search }>();
   const reported = new Set<string>();
+  const unmentioned = new Set(setup.keys());
   let sheetCount = 0;
 
   function nextLetter(): string {
@@ -52,8 +53,16 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
     const queries = [...new Map(input.queries.map((q) => [q.toLowerCase(), q])).values()];
     const wanted = sources.filter((source) => (input.sources ?? usual).includes(source.id));
     const notes = new Set<string>();
-    for (const id of input.sources ?? []) if (!ids.includes(id)) notes.add(`${id} was skipped because it has no key.`);
-    if (!wanted.length) throw new UserError(`None of those sources are set up. Ready now: ${ids.join(", ")}.`);
+    const problems = new Set<string>();
+    // Each setup problem is mentioned once, and again only if that source is asked for.
+    for (const [id, problem] of setup)
+      if (unmentioned.delete(id) || (input.sources?.includes(id) && !ids.includes(id))) problems.add(problem);
+    for (const id of input.sources ?? [])
+      if (!ids.includes(id) && !setup.has(id)) notes.add(`${id} was skipped because it has no key.`);
+    if (!wanted.length)
+      throw new UserError(
+        [`None of those sources are set up. Ready now: ${ids.join(", ")}.`, ...toTell(problems)].join("\n"),
+      );
 
     let failures = 0;
     const found = await Promise.all(
@@ -64,7 +73,7 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
               return await source.search({ query, orientation: input.orientation, usage: input.usage });
             } catch (error) {
               failures++;
-              notes.add(message(error));
+              problems.add(message(error));
               return [];
             }
           }),
@@ -86,15 +95,14 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
     };
     const foundAny = found.some((list) => list.length);
     const wantedSheets = input.sheets ?? Math.ceil((queries.length * PHOTOS_PER_THEME) / (columns * rows));
-    const result = await showNext(search, search.themes, wantedSheets, [...notes]);
+    const unloaded = new Set<string>();
+    const result = await showNext(search, search.themes, wantedSheets, toTell(problems), [...notes], unloaded);
     if (result) return result;
     const allFailed = failures === queries.length * wanted.length;
     if (!foundAny && !wanted.some((source) => source.id === "openverse"))
       notes.add('Openverse wasn\'t searched. To include it, set sources to ["openverse"].');
-    const reason = foundAny
-      ? "Photos were found, but none could be loaded."
-      : "No photos found. Try fewer or simpler words.";
-    return text([...(allFailed ? [] : [reason]), ...notes].join("\n"), allFailed || foundAny);
+    const reason = foundAny ? noneLoaded(unloaded) : "No photos found. Try fewer or simpler words.";
+    return text([...toTell(problems), ...(allFailed ? [] : [reason]), ...notes].join("\n"), allFailed || foundAny);
   }
 
   async function morePhotos(input: MoreInput): Promise<CallToolResult> {
@@ -109,21 +117,25 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
       throw new UserError(
         `Search phrases on that sheet: ${search.themes.map(({ query }) => `"${query}"`).join(", ")}.`,
       );
-    return (
-      (await showNext(search, themes, input.sheets, [])) ??
-      text("That's everything these searches found. Try different words with find_photos.")
-    );
+    const unloaded = new Set<string>();
+    const result = await showNext(search, themes, input.sheets, [], [], unloaded);
+    if (result) return result;
+    return unloaded.size
+      ? text(noneLoaded(unloaded), true)
+      : text("That's everything these searches found. Try different words with find_photos.");
   }
 
   async function showNext(
     search: Search,
     themes: Search["themes"],
     count: number,
+    first: string[],
     notes: string[],
+    unloaded: Set<string>,
   ): Promise<CallToolResult | undefined> {
     const { orientation } = search;
     const perSheet = GRIDS[orientation].columns * GRIDS[orientation].rows;
-    const groups = await takeNext(themes, perSheet * count, search, net);
+    const groups = await takeNext(themes, perSheet * count, search, net, unloaded);
     const all = groups.flat();
     if (!all.length) return undefined;
 
@@ -149,7 +161,10 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
         ...group.map((item) => `${labels.get(item)}  ${summary(item.photo)}`),
       ];
     });
-    return withPictures(pictures, [...lines, ...(notes.length ? ["", ...notes] : [])].join("\n"));
+    return withPictures(
+      pictures,
+      [...first, ...(first.length ? [""] : []), ...lines, ...(notes.length ? ["", ...notes] : [])].join("\n"),
+    );
   }
 
   async function getPhotos(numbers: string[]): Promise<CallToolResult> {
@@ -201,8 +216,10 @@ async function takeNext(
   places: number,
   { seen, orientation }: Search,
   net: Net,
+  unloaded: Set<string>,
 ): Promise<Loaded[][]> {
   const groups: Loaded[][] = themes.map(() => []);
+  const failed: { photo: Photo; group: number }[] = [];
   // One round for the first choices, and two more to fill gaps.
   for (let round = 0; round < 3; round++) {
     const picks: { photo: Photo; group: number }[] = [];
@@ -224,14 +241,34 @@ async function takeNext(
         const tile = await net
           .image(photo.tileUrl)
           .then((data) => makeTile(data, orientation))
-          .catch(() => undefined);
+          .catch((error) => {
+            unloaded.add(message(error));
+            return undefined;
+          });
         return tile && { photo, tile, group };
       }),
     );
-    for (const item of loaded) if (item) groups[item.group]!.push(item);
+    loaded.forEach((item, i) => {
+      if (item) groups[item.group]!.push(item);
+      else failed.push(picks[i]!);
+    });
+  }
+  // If nothing loaded, the site or connection is down, so keep the photos for another try.
+  if (!groups.flat().length) {
+    for (const { photo, group } of failed) {
+      seen.delete(photo.key);
+      themes[group]!.waiting.push(photo);
+    }
   }
   return groups;
 }
+
+/** Goes above the photos: agents left problems out of their answer when these came after a long list. */
+const toTell = (problems: Set<string>) =>
+  problems.size ? ["Tell the user:", ...[...problems].map((problem) => `- ${problem}`)] : [];
+
+const noneLoaded = (reasons: Set<string>) =>
+  ["Photos were found, but none could be loaded. Try again.", ...[...reasons].slice(0, 3)].join("\n");
 
 async function loadPreview(photo: Photo, net: Net): Promise<Buffer | undefined> {
   for (const address of [photo.previewUrl, photo.tileUrl]) {

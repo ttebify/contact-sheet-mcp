@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { PEXELS } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseList, size, valid } from "./shared.ts";
+import { badStatus, keyRefused, parseList, size, valid } from "./shared.ts";
 
 const image = z.string().refine((u) => isAllowedUrl(u) && new URL(u).hostname === "images.pexels.com");
 
@@ -26,10 +26,12 @@ export function pexels(net: Net, cache: Cache, key: string): Source {
       const { body } = await cache.get(["pexels", params.toString()], async () => {
         const reply = await net.json(`https://api.pexels.com/v1/search?${params}`, { headers: { Authorization: key } });
         if (reply.status === 429)
-          throw new UserError("Pexels' limit is reached (200 requests an hour). Try again later.");
+          throw new UserError(
+            "Pexels' limit is reached (usually 200 requests an hour and 20,000 a month). Try again in an hour. If it still fails, the monthly limit is the likely cause.",
+          );
         if (reply.status === 401 || reply.status === 403)
-          throw new UserError("Pexels didn't accept the key in PEXELS_API_KEY.");
-        if (reply.status !== 200) throw new UserError(`Pexels answered with an error (${reply.status}).`);
+          throw keyRefused("Pexels", "PEXELS_API_KEY", "https://www.pexels.com/api/ (after logging in)");
+        if (reply.status !== 200) throw badStatus("Pexels", reply.status);
         return parseList(reply, "Pexels", "photos");
       });
       return valid(body, "photos", Item).flatMap((item): Photo[] => {

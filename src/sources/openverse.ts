@@ -4,7 +4,7 @@ import type { Net } from "../fetch.ts";
 import { allows, creativeCommons } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseJson, parseList, size, valid } from "./shared.ts";
+import { badStatus, FIX_KEY, parseJson, parseList, size, tryAgain, valid } from "./shared.ts";
 
 const API = "https://api.openverse.org/v1";
 const SHAPE = { portrait: "tall", landscape: "wide", square: "square" } as const;
@@ -45,14 +45,17 @@ export function openverse(net: Net, cache: Cache, account?: { id: string; secret
           client_secret: account.secret,
         }).toString(),
       });
-      const parsed = z
-        .object({ access_token: z.string(), expires_in: z.number() })
-        .safeParse(reply.status === 200 ? parseJson(reply, "Openverse") : undefined);
-      if (!parsed.success) {
+      if (reply.status === 400 || reply.status === 401 || reply.status === 403) {
         throw new UserError(
-          "Openverse didn't accept OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET. Correct them, or remove both to search without an account.",
+          `Openverse didn't accept OPENVERSE_CLIENT_ID and OPENVERSE_CLIENT_SECRET. Removing both also works, and searches without an account. ${FIX_KEY}`,
         );
       }
+      if (reply.status === 429) throw new UserError(`Openverse's limit is reached. ${tryAgain(reply, "later")}`);
+      if (reply.status !== 200) throw badStatus("Openverse", reply.status);
+      const parsed = z
+        .object({ access_token: z.string(), expires_in: z.number() })
+        .safeParse(parseJson(reply, "Openverse"));
+      if (!parsed.success) throw new UserError("Openverse sent a reply that couldn't be read.");
       net.hide(parsed.data.access_token);
       token = { value: parsed.data.access_token, until: Date.now() + (parsed.data.expires_in - 60) * 1000 };
     }
@@ -74,11 +77,15 @@ export function openverse(net: Net, cache: Cache, account?: { id: string; secret
         if (reply.status === 429) {
           throw new UserError(
             account
-              ? "Openverse's search limit is reached. Try again later."
-              : "Openverse's limit of 10 searches a day without an account is reached. A free Openverse account raises it, or add a Pixabay or Unsplash key.",
+              ? `Openverse's search limit is reached. ${tryAgain(reply, "later")} If the account is new, the user must click the link Openverse emailed them, or it keeps the lower limit.`
+              : `Openverse's limit of 10 searches a day without an account is reached. ${tryAgain(reply, "tomorrow")} To search sooner, the user can add a free Pixabay or Unsplash key, or an Openverse account: https://ttebify.github.io/contact-sheet-mcp/sources#get-your-keys`,
           );
         }
-        if (reply.status !== 200) throw new UserError(`Openverse answered with an error (${reply.status}).`);
+        if (reply.status === 401 && account) {
+          token = undefined;
+          throw new UserError("Openverse ended this login. Search again to log in with a new one.");
+        }
+        if (reply.status !== 200) throw badStatus("Openverse", reply.status);
         const left = reply.headers.get("x-ratelimit-available-anon_search");
         if (left && /^\d{1,4}$/.test(left)) searchesLeft = Math.min(searchesLeft ?? Infinity, Number(left));
         return parseList(reply, "Openverse", "results");

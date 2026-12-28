@@ -28,17 +28,28 @@ If you've added a key, Openverse isn't searched unless your agent asks for it. <
 |---|---|
 | Openverse | Wait until tomorrow, [register for free](https://api.openverse.org/v1/#tag/auth), or add a Pixabay or Unsplash key |
 | Pixabay | Try again in a minute |
-| Unsplash, Pexels | Try again within the hour |
+| Unsplash | Try again within the hour |
+| Pexels | Try again in an hour. If it still fails, you may have reached the monthly limit |
 
 If you use several sources, the others still return photos. `more_photos` still works too, because it doesn't make a new search.
 
 ## A key isn't accepted
 
-The message names the setting to check, such as `PIXABAY_API_KEY`. For Unsplash, use the Access Key, not the Secret Key. Restart your agent after changing it.
+Your agent is told which setting to check, such as `PIXABAY_API_KEY`, and where to find the right key. For Unsplash, use the Access Key, not the Secret Key.
+
+Restart your agent after changing a key. The server only reads keys when it starts, so searching again before that gives the same error.
 
 ## "Skipped because it has no key"
 
-Your agent asked for a source that isn't set up. If you did add a key, check the setting's name. A placeholder such as `${PIXABAY_API_KEY}` that was never filled in counts as no key.
+Your agent asked for a source that isn't set up. If you did add a key, check the setting's name.
+
+## "Still holds a placeholder"
+
+The setting contains something like `${PIXABAY_API_KEY}` instead of your key, so that source isn't searched. Put the real key in your agent's MCP settings, or remove the setting if you don't want that source. Then restart your agent.
+
+## "None could be loaded"
+
+The search worked, but the photos didn't download. Try again. If it keeps happening, check whether a firewall or your agent's sandbox blocks the site named in the message.
 
 ## "There's no sheet A" or "Not on any sheet"
 

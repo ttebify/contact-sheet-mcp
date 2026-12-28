@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { PIXABAY } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseList, size, valid } from "./shared.ts";
+import { badStatus, keyRefused, parseList, size, tryAgain, valid } from "./shared.ts";
 
 const SHAPE = { portrait: "vertical", landscape: "horizontal", square: "all" } as const;
 
@@ -40,11 +40,11 @@ export function pixabay(net: Net, cache: Cache, key: string): Source {
       const { body } = await cache.get(["pixabay", params.toString()], async () => {
         const reply = await net.json(`https://pixabay.com/api/?${new URLSearchParams({ key })}&${params}`);
         const text = reply.status === 200 ? "" : reply.body.toString("utf8", 0, 500);
-        if (reply.status === 429) throw new UserError("Pixabay's limit is reached. Try again in a minute.");
+        if (reply.status === 429) throw new UserError(`Pixabay's limit is reached. ${tryAgain(reply, "in a minute")}`);
         if (reply.status === 401 || reply.status === 403 || /api key/i.test(text)) {
-          throw new UserError("Pixabay didn't accept the key in PIXABAY_API_KEY.");
+          throw keyRefused("Pixabay", "PIXABAY_API_KEY", "https://pixabay.com/api/docs/ (after logging in)");
         }
-        if (reply.status !== 200) throw new UserError(`Pixabay answered with an error (${reply.status}).`);
+        if (reply.status !== 200) throw badStatus("Pixabay", reply.status);
         return parseList(reply, "Pixabay", "hits");
       });
       let items = valid(body, "hits", Item);

@@ -92,4 +92,4 @@ The lowest and highest results from the five runs:
 
 ---
 
-Some models don't accept images, so they get the list but can't see the photos. If that happens, switch to one that does. [Troubleshooting](./troubleshooting#the-agent-can-t-see-the-photos) has examples.
+Some models don't accept images, so they get the list but can't see the photos. Your agent should tell you, and give you links so you can look yourself. To have it choose, switch to a model that accepts images. [Troubleshooting](./troubleshooting#the-agent-can-t-see-the-photos) has examples.

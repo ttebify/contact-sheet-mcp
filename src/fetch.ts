@@ -117,8 +117,10 @@ export class Net {
         throw new UserError(`${first.hostname} redirected too many times.`);
       } catch (error) {
         if (error instanceof UserError) throw error;
-        if (signal.aborted) throw new UserError(`${first.hostname} took too long to answer.`);
-        throw new UserError(`Couldn't reach ${first.hostname}.`);
+        if (signal.aborted) throw new UserError(`${first.hostname} took too long to answer. Try again.`);
+        throw new UserError(
+          `Couldn't reach ${first.hostname}. The internet connection may be down, or a firewall or sandbox may be blocking it.`,
+        );
       }
     });
   }
