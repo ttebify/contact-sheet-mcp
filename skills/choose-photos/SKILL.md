@@ -17,8 +17,8 @@ If something important is unclear, ask, or say what you assumed.
 ## Steps
 
 1. **Work out what's wanted**, and the shape of the space.
-2. **Search.** Put up to 4 themes in one `find_photos` call to compare them side by side. Include the style, mood, era or brand if the user gave one. The sites match words, so short phrases find more.
-3. **Look at the sheets** with the user's request in mind. `more_photos` shows the next results, for one theme or all, without using up another search.
+2. **Search.** Put up to 4 search phrases in one `find_photos` call to compare the results side by side. Include the style, mood, era or brand if the user gave one. The sites match words, so shorter ones find more.
+3. **Look at the sheets** with the user's request in mind. `more_photos` shows the next results, for one search phrase or all, without using up another search.
 4. **Look closer.** Photos on a sheet are cropped. `get_photos` shows up to 6 whole, with their links, credits and licences.
 5. **Use them however this project handles images.** The tools save nothing.
 6. **Say why you chose them**, so the user can correct you.

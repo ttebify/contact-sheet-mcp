@@ -15,7 +15,7 @@ const MAX_SHEETS = 3;
 
 // Say what the tools do, never what a good photo is. That's for the user and their agent.
 const INSTRUCTIONS = `Shows many stock photos in numbered pictures, so you can choose by looking.
-- find_photos searches up to 4 themes in one call.
+- find_photos searches for up to 4 search phrases in one call.
 - more_photos shows the next results of a search already made, without using up another search.
 - get_photos shows up to 6 photos larger and uncropped, with links, credits and licences.
 Which photos are right depends on what the user wants and what they're for. These tools have no preference.
@@ -50,7 +50,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
         title: "Find photos",
         description:
           "Search stock photos and see the results as numbered pictures (24 to 32 photos each), with a line for each photo: photographer, source, size and licence. " +
-          `Themes in one call share the pictures, so they can be compared side by side. Each site's adult-content filter is on. Ready sources: ${ids.join(", ")}.` +
+          `Results for all the search phrases in one call share the pictures, so they can be compared side by side. Each site's adult-content filter is on. Ready sources: ${ids.join(", ")}.` +
           (usual.length < ids.length ? " Openverse is searched only if you name it in sources." : ""),
         inputSchema: z.object({
           queries: z
@@ -58,7 +58,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
             .min(1)
             .max(4)
             .describe(
-              '1 to 4 themes. Any subject, style, mood, era or brand works, such as "iced coffee" or "1980s office". The sites match words, so short phrases find more. Themes share the space equally.',
+              '1 to 4 search phrases. Any subject, style, mood, era or brand works, such as "iced coffee" or "1980s office". The sites match words, so shorter ones find more. Each gets an equal share of the space.',
             ),
           orientation: z
             .enum(["portrait", "landscape", "square"])
@@ -73,7 +73,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
             .min(1)
             .max(MAX_SHEETS)
             .optional()
-            .describe("How many pictures to return. Without it, you get enough for about 12 photos per theme."),
+            .describe("How many pictures to return. Without it, you get enough for about 12 photos per search phrase."),
           sources: z
             .array(z.enum(SOURCE_IDS))
             .min(1)
@@ -90,7 +90,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
       {
         title: "More photos",
         description:
-          "See the next photos from a search you already made, for all of its themes or only some. " +
+          "See the next photos from a search you already made, for all of its search phrases or only some. " +
           "It makes no new search, so it doesn't use up a source's limits.",
         inputSchema: z.object({
           sheet: z
@@ -98,12 +98,12 @@ export function createApp(options: AppOptions = {}): () => McpServer {
             .trim()
             .regex(/^[A-Za-z]{1,2}$/, 'Use a sheet\'s letter, such as "A".')
             .describe("The letter of any sheet from that search."),
-          themes: z
+          queries: z
             .array(z.string().trim().min(1).max(100))
             .min(1)
             .max(4)
             .optional()
-            .describe("Only these themes, worded as in the search. Leave out for all."),
+            .describe("Only these search phrases, worded as in the search. Leave out for all."),
           sheets: z.number().int().min(1).max(MAX_SHEETS).default(1).describe("How many pictures to return."),
         }),
         annotations: { readOnlyHint: true, openWorldHint: true },

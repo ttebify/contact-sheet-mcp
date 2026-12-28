@@ -57,7 +57,7 @@ test("more_photos shows every remaining photo once, without searching again", as
 test("more_photos can stay on one theme, and its numbers work in get_photos", async () => {
   const { call } = await setup();
   await call("find_photos", { queries: themes, orientation: "portrait" });
-  const more = labels((await call("more_photos", { sheet: "B", themes: ["C"] })).text);
+  const more = labels((await call("more_photos", { sheet: "B", queries: ["C"] })).text);
   assert.equal(more.length, 8);
   assert.ok(more.every(([, n]) => Math.floor(n / 100) === 3));
   const [label, n] = more[4]!;
@@ -80,14 +80,14 @@ test("wrong sheets and themes are explained", async () => {
   const { call, client } = await setup();
   assert.match((await call("more_photos", { sheet: "Q" })).text, /no sheet Q/);
   await call("find_photos", { queries: ["a"], orientation: "portrait" });
-  assert.match((await call("more_photos", { sheet: "A", themes: ["zzz"] })).text, /Themes on that sheet: "a"/);
+  assert.match((await call("more_photos", { sheet: "A", queries: ["zzz"] })).text, /Search phrases on that sheet: "a"/);
   for (const args of [
     {},
     { sheet: "A1" },
     { sheet: "__proto__" },
     { sheet: "A", sheets: 9 },
     { sheet: "A", sheets: 0 },
-    { sheet: "A", themes: [] },
+    { sheet: "A", queries: [] },
   ]) {
     const result = await client.callTool({ name: "more_photos", arguments: args }).catch(() => ({ isError: true }));
     assert.equal(result.isError, true, JSON.stringify(args));
