@@ -71,6 +71,16 @@ npx skills add ttebify/contact-sheet-mcp
 
 <!-- #endregion install -->
 
+## Try it
+
+Nothing to build right now? Here's one to try, just to see it work:
+
+```text
+I'm building a landing page for my developer tool. Find a wide stock photo for the top: someone coding at a desk, in natural light. Look at the photos before you choose, and tell me why you chose it.
+```
+
+For a before and after, run it in a new chat without the MCP, then in another with it, and see how your agent does.
+
 ## Licence
 
 [MIT](LICENSE). To work on the project, see [Contributing](https://ttebify.github.io/contact-sheet-mcp/contributing).
