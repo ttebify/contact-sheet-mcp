@@ -1,6 +1,6 @@
 {
   "name": "contact-sheet-mcp",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "An MCP server that shows your AI agent dozens of stock photos in a single search, so it can compare more and choose a better one. Every photo comes with its link, credit and licence.",
   "license": "MIT",
   "author": "Justice Ekemezie",
