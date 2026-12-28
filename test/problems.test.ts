@@ -130,6 +130,24 @@ test("half of an Openverse account is noticed", async () => {
     (await call("find_photos", find)).text,
     /without the account, because OPENVERSE_CLIENT_SECRET is missing/,
   );
+  assert.doesNotMatch((await call("find_photos", find)).text, /OPENVERSE_CLIENT_SECRET/);
+  assert.match((await call("find_photos", { ...find, sources: ["openverse"] })).text, /OPENVERSE_CLIENT_SECRET/);
+});
+
+test("when no photo loads, it stops after one round instead of trying them all", async () => {
+  const site = await openverseSite(Array.from({ length: 80 }, (_, i) => openverseItem(i + 1)));
+  let tried = 0;
+  const { call } = await connect(
+    fakeFetch((url) => {
+      if (!url.pathname.endsWith("/thumb/")) return site(url);
+      tried++;
+      return undefined;
+    }),
+  );
+  const { text, isError } = await call("find_photos", { ...find, sheets: 1 });
+  assert.equal(isError, true);
+  assert.match(text, /none could be loaded/);
+  assert.equal(tried, 24);
 });
 
 test("nothing extra is said when all is well, or when a key was simply never set", async () => {

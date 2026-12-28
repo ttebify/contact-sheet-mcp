@@ -29,7 +29,7 @@ Photo quality wasn't scored. [How this was tested](https://ttebify.github.io/con
 <!-- The docs site's Install page includes everything between these region markers. -->
 <!-- #region install -->
 
-You need Node 20.9 or later, and a model that accepts images.
+You need Node 20.10 or later, and a model that accepts images.
 
 [`add-mcp`](https://github.com/neon-solutions/add-mcp) sets it up in Claude Code, Claude Desktop, Codex, Cursor, VS Code, OpenCode and more:
 

@@ -13,7 +13,7 @@ This works in Claude Code, and in OpenCode with a model that accepts images, suc
 ## The tools don't appear
 
 1. Restart your agent after installing.
-2. Run `node --version`. You need 20.9 or later.
+2. Run `node --version`. You need 20.10 or later.
 3. Run `npx -y contact-sheet-mcp --version`. If it prints a version number, the server runs, so check your agent's MCP settings.
 
 ## "No photos found"

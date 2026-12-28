@@ -83,7 +83,7 @@ test("the tools say what they do, not what a good photo is", async () => {
     /reject|avoid|prefer(?!ence)|\b(logo|watermark|dark|blurry|clutter|staged|dated|good enough|best|beautiful|high.quality|shortlist)/i,
   );
   assert.match(words, /no preference/);
-  assert.match(words, /adult-content filter is on/);
+  assert.match(words, /Adult-content filters are on for every site except Pexels/);
 });
 
 test("photos that fail to load are replaced", async () => {

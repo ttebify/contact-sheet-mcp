@@ -50,7 +50,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
         title: "Find photos",
         description:
           "Search stock photos and see the results as numbered pictures (24 to 32 photos each), with a line for each photo: photographer, source, size and licence. " +
-          `Results for all the search phrases in one call share the pictures, so they can be compared side by side. Each site's adult-content filter is on. Ready sources: ${ids.join(", ")}.` +
+          `Results for all the search phrases in one call share the pictures, so they can be compared side by side. Adult-content filters are on for every site except Pexels, which doesn't offer one. Ready sources: ${ids.join(", ")}.` +
           (usual.length < ids.length ? " Openverse is searched only if you name it in sources." : ""),
         inputSchema: z.object({
           queries: z
