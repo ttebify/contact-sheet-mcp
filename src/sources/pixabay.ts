@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { PIXABAY } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseJson, size, valid } from "./shared.ts";
+import { parseList, size, valid } from "./shared.ts";
 
 const SHAPE = { portrait: "vertical", landscape: "horizontal", square: "all" } as const;
 
@@ -45,7 +45,7 @@ export function pixabay(net: Net, cache: Cache, key: string): Source {
           throw new UserError("Pixabay didn't accept the key in PIXABAY_API_KEY.");
         }
         if (reply.status !== 200) throw new UserError(`Pixabay answered with an error (${reply.status}).`);
-        return parseJson(reply, "Pixabay");
+        return parseList(reply, "Pixabay", "hits");
       });
       let items = valid(body, "hits", Item);
       if (orientation === "square") {

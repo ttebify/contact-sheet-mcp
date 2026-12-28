@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { UNSPLASH } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseJson, size, valid } from "./shared.ts";
+import { parseList, size, valid } from "./shared.ts";
 
 const SHAPE = { portrait: "portrait", landscape: "landscape", square: "squarish" } as const;
 const REFERRAL = "utm_source=contact_sheet_mcp&utm_medium=referral";
@@ -39,7 +39,7 @@ export function unsplash(net: Net, cache: Cache, key: string): Source {
         }
         if (reply.status === 401 || reply.status === 403) throw new UserError("Unsplash didn't accept the key in UNSPLASH_ACCESS_KEY.");
         if (reply.status !== 200) throw new UserError(`Unsplash answered with an error (${reply.status}).`);
-        return parseJson(reply, "Unsplash");
+        return parseList(reply, "Unsplash", "results");
       });
       return valid(body, "results", Item).flatMap((item): Photo[] => {
         const page = cleanLink(item.links.html);

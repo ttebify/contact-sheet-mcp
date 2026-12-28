@@ -4,7 +4,8 @@ import { mkdir, open, readdir, rename, stat, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const MAX_FILE = 6_000_000;
 const OURS = /^[0-9a-f]{64}\.json(\.[0-9a-f-]{36}\.tmp)?$/;
 
@@ -46,7 +47,10 @@ export class Cache {
   }
 
   async #lookup(name: string, load: () => Promise<unknown>) {
-    const saved = this.#memory.get(name) ?? (await this.#read(name));
+    const remembered = this.#memory.get(name);
+    if (remembered && this.#isCurrent(remembered.savedAt)) return { body: remembered.body, fresh: false };
+    // Another copy of the server may have saved this search since.
+    const saved = await this.#read(name);
     if (saved && this.#isCurrent(saved.savedAt)) return { body: saved.body, fresh: false };
     const entry = { savedAt: this.#now(), body: await load() };
     this.#memory.set(name, entry);
@@ -93,7 +97,11 @@ export class Cache {
     }
   }
 
-  /** Deletes our own files once they are a day old, and touches nothing else. */
+  keepPruned(): void {
+    void this.prune();
+    setInterval(() => void this.prune(), HOUR).unref();
+  }
+
   async prune(): Promise<void> {
     try {
       for (const name of await readdir(this.#dir)) {

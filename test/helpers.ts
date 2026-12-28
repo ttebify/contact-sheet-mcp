@@ -36,7 +36,6 @@ export interface Call {
   method: string;
 }
 
-/** A pretend internet. Anything the handler doesn't answer is a network failure. */
 export function fakeFetch(handler: (url: URL, call: Call) => Response | undefined | Promise<Response | undefined>) {
   const calls: Call[] = [];
   const fetch = (async (input: URL, init: RequestInit = {}) => {
@@ -49,7 +48,6 @@ export function fakeFetch(handler: (url: URL, call: Call) => Response | undefine
   return { fetch, calls };
 }
 
-/** Openverse with the given results for every search, and a real picture for each. */
 export async function openverseSite(items: object[] = Array.from({ length: 20 }, (_, i) => openverseItem(i + 1))) {
   const image = await photo();
   return (url: URL) => {

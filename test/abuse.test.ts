@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { deflateSync } from "node:zlib";
 import sharp from "sharp";
 import { Cache } from "../src/cache.ts";
@@ -333,6 +334,63 @@ test("cached searches are private to this user and expire after a day", async ()
   now += 1;
   await cache.get(["k"], load);
   assert.equal(loads, 2);
+});
+
+test("a reply without a list of photos isn't cached, for any source", async () => {
+  const cases = [
+    { source: "openverse", env: {}, good: { results: [] } },
+    { source: "pixabay", env: { PIXABAY_API_KEY: "k" }, good: { hits: [] } },
+    { source: "unsplash", env: { UNSPLASH_ACCESS_KEY: "k" }, good: { results: [] } },
+    { source: "pexels", env: { PEXELS_API_KEY: "k" }, good: { photos: [] } },
+  ];
+  for (const { source, env, good } of cases) {
+    for (const bad of [{ message: "maintenance" }, null, [], { results: {}, hits: {}, photos: {} }]) {
+      const cacheDir = await tempDir();
+      let reply: unknown = bad;
+      const site = fakeFetch(() => json(reply));
+      const { call } = await connect({ ...site, env: env as Record<string, string>, cacheDir });
+      const search = { ...find, sources: [source] };
+      const broken = await call("find_photos", search);
+      assert.equal(broken.isError, true, source);
+      assert.match(broken.text, /couldn't be read/, source);
+      assert.deepEqual(await readdir(cacheDir), [], source);
+      reply = good;
+      const recovered = await call("find_photos", search);
+      assert.equal(recovered.isError, false, source);
+      assert.match(recovered.text, /No photos found/, source);
+      assert.equal(site.calls.length, 2, source);
+    }
+  }
+});
+
+test("a search refreshed by another copy of the server is reused", async () => {
+  const dir = await tempDir();
+  let now = 1e12;
+  let loads = 0;
+  const load = async () => ++loads;
+  const one = new Cache(dir, () => now);
+  const two = new Cache(dir, () => now);
+  await one.get(["k"], load);
+  now += 864e5;
+  assert.deepEqual(await two.get(["k"], load), { body: 2, fresh: true });
+  assert.deepEqual(await one.get(["k"], load), { body: 2, fresh: false });
+  assert.equal(loads, 2);
+});
+
+test("old searches are deleted while the server keeps running", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const dir = await tempDir();
+  let now = Date.now();
+  const cache = new Cache(dir, () => now);
+  cache.keepPruned();
+  await cache.get(["k"], async () => 1);
+  t.mock.timers.tick(36e5);
+  await sleep(50);
+  assert.equal((await readdir(dir)).length, 1);
+  now += 864e5 + 6e4;
+  t.mock.timers.tick(36e5);
+  for (let i = 0; i < 100 && (await readdir(dir)).length; i++) await sleep(20);
+  assert.deepEqual(await readdir(dir), []);
 });
 
 test("a photo id can't change which address is fetched", async () => {

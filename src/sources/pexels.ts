@@ -4,7 +4,7 @@ import { isAllowedUrl, type Net } from "../fetch.ts";
 import { PEXELS } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseJson, size, valid } from "./shared.ts";
+import { parseList, size, valid } from "./shared.ts";
 
 const image = z.string().refine((u) => isAllowedUrl(u) && new URL(u).hostname === "images.pexels.com");
 
@@ -28,7 +28,7 @@ export function pexels(net: Net, cache: Cache, key: string): Source {
         if (reply.status === 429) throw new UserError("Pexels' limit is reached (200 requests an hour). Try again later.");
         if (reply.status === 401 || reply.status === 403) throw new UserError("Pexels didn't accept the key in PEXELS_API_KEY.");
         if (reply.status !== 200) throw new UserError(`Pexels answered with an error (${reply.status}).`);
-        return parseJson(reply, "Pexels");
+        return parseList(reply, "Pexels", "photos");
       });
       return valid(body, "photos", Item).flatMap((item): Photo[] => {
         const pageUrl = cleanLink(item.url);

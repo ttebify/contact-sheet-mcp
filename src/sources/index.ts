@@ -14,7 +14,6 @@ function setting(env: NodeJS.ProcessEnv, name: string): string | undefined {
   return value && !/^(\$\{.*\}|<.*>)$/.test(value) ? value : undefined;
 }
 
-/** Sources that are ready to use. Adding one means one new file and one line here. */
 export function readySources(env: NodeJS.ProcessEnv, net: Net, cache: Cache): Source[] {
   const pixabayKey = setting(env, "PIXABAY_API_KEY");
   const unsplashKey = setting(env, "UNSPLASH_ACCESS_KEY");
