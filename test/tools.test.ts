@@ -181,18 +181,61 @@ test("one sheet can mix every source", async () => {
   assert.ok(site.calls.some((c) => c.url.pathname === "/get/a1_340.jpg"));
 });
 
-test("Unsplash is told once when a photo is chosen, and keeps its own link", async () => {
+const told = (site: Awaited<ReturnType<typeof threeSites>>) =>
+  site.calls.filter((c) => c.url.pathname.endsWith("/download"));
+
+test("looking closer at Unsplash photos doesn't report them as used", async () => {
   const site = await threeSites();
   const { call } = await connect({ ...site, env: keys });
   await call("find_photos", { queries: ["x"], orientation: "portrait", sources: ["unsplash"] });
-  assert.equal(site.calls.filter((c) => c.url.pathname.endsWith("/download")).length, 0);
-  const { text } = await call("get_photos", { photos: ["A1"] });
-  await call("get_photos", { photos: ["A1"] });
-  const told = site.calls.filter((c) => c.url.pathname.endsWith("/download"));
-  assert.equal(told.length, 1);
-  assert.equal(told[0]!.headers.get("authorization"), "Client-ID UNSKEY456");
+  const { text } = await call("get_photos", { photos: ["A1", "A2", "A3", "A4", "A5", "A6"] });
+  assert.equal(told(site).length, 0);
   assert.match(text, /Link: https:\/\/images\.unsplash\.com\/photo-u1\?ixid=abc&ixlib=rb-4&w=1600/);
   assert.match(text, /utm_source=contact_sheet_mcp&utm_medium=referral/);
+  assert.match(text, /^Note: .*photo_used/m);
+});
+
+test("Unsplash is told once when a photo is used, at the exact address it gave", async () => {
+  const site = await threeSites();
+  const { call } = await connect({ ...site, env: keys });
+  await call("find_photos", { queries: ["x"], orientation: "portrait", sources: ["unsplash", "pixabay"] });
+  const labels = (await call("more_photos", { sheet: "A" })).text;
+  assert.match(labels, /^B1 {2}/m);
+  // Pixabay comes first, so A2 is Unsplash's first photo.
+  const first = await call("photo_used", { photos: ["A2"] });
+  assert.equal(first.isError, false);
+  assert.match(first.text, /Unsplash was told that A2 was used/);
+  await call("photo_used", { photos: ["a2", "A2"] });
+  assert.deepEqual(
+    told(site).map((c) => c.url.href),
+    ["https://api.unsplash.com/photos/u1/download?ixid=abc"],
+  );
+  assert.equal(told(site)[0]!.headers.get("authorization"), "Client-ID UNSKEY456");
+  assert.match((await call("photo_used", { photos: ["A1"] })).text, /A1 doesn't need reporting/);
+  assert.equal(told(site).length, 1);
+  assert.equal((await call("photo_used", { photos: ["Q9"] })).isError, true);
+});
+
+test("a use that couldn't be reported is said, and can be tried again", async () => {
+  let down = true;
+  const site = await threeSites((url) =>
+    down && url.pathname.endsWith("/download") ? new Response("", { status: 503 }) : undefined,
+  );
+  const { call } = await connect({ ...site, env: keys });
+  await call("find_photos", { queries: ["x"], orientation: "portrait", sources: ["unsplash"] });
+  const failed = await call("photo_used", { photos: ["A1"] });
+  assert.equal(failed.isError, true);
+  assert.match(failed.text, /couldn't be told that A1 was used/);
+  down = false;
+  assert.equal((await call("photo_used", { photos: ["A1"] })).isError, false);
+  assert.equal(told(site).length, 2);
+});
+
+test("photo_used is only offered when Unsplash is set up", async () => {
+  const names = async (env: Record<string, string>) =>
+    (await (await connect({ ...(await threeSites()), env })).client.listTools()).tools.map((t) => t.name);
+  assert.deepEqual(await names({}), ["find_photos", "more_photos", "get_photos"]);
+  assert.deepEqual(await names(keys), ["find_photos", "more_photos", "get_photos", "photo_used"]);
 });
 
 test("Openverse steps back when another source has a key, unless it's asked for", async () => {

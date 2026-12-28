@@ -13,6 +13,16 @@ export const { version: VERSION } = createRequire(import.meta.url)("../package.j
 
 const MAX_SHEETS = 3;
 
+const photoNumbers = z
+  .array(
+    z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{1,2}[0-9]{1,2}$/, 'Use numbers from a sheet, such as "A7".'),
+  )
+  .min(1)
+  .max(6);
+
 // Say what the tools do, never what a good photo is. That's for the user and their agent.
 const INSTRUCTIONS = `Shows many stock photos in numbered pictures, so you can choose by looking.
 - find_photos searches for up to 4 search phrases in one call.
@@ -118,21 +128,24 @@ export function createApp(options: AppOptions = {}): () => McpServer {
           "See up to 6 photos from a sheet larger and uncropped, and get each one's link, credit line, licence and original page. " +
           "Photos on a sheet are cropped to fit, and these aren't. It saves nothing.",
         inputSchema: z.object({
-          photos: z
-            .array(
-              z
-                .string()
-                .trim()
-                .regex(/^[A-Za-z]{1,2}[0-9]{1,2}$/, 'Use numbers from a sheet, such as "A7".'),
-            )
-            .min(1)
-            .max(6)
-            .describe('Numbers from a sheet, such as ["A7", "A12"].'),
+          photos: photoNumbers.describe('Numbers from a sheet, such as ["A7", "A12"].'),
         }),
         annotations: { readOnlyHint: true, openWorldHint: true },
       },
       (input) => answer(() => session.getPhotos(input.photos)),
     );
+    if (ids.includes("unsplash"))
+      server.registerTool(
+        "photo_used",
+        {
+          title: "Photo used",
+          description:
+            "Tell Unsplash that its photos were used, as its API rules ask. Call it once a photo from Unsplash has been put in the user's work, not when only looking. It counts as a download on Unsplash, and changes nothing else.",
+          inputSchema: z.object({ photos: photoNumbers.describe('The numbers of the photos used, such as ["A7"].') }),
+          annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+        },
+        (input) => answer(() => session.photosUsed(input.photos)),
+      );
     return server;
   };
 }

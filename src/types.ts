@@ -23,7 +23,7 @@ export interface Photo {
   credit: string;
   /** What the source itself asks for, on top of the licence. */
   sourceRule?: string | undefined;
-  /** Unsplash asks to be told when a photo is used. */
+  /** The address Unsplash gives for telling it that a photo is used. */
   reportUseUrl?: string | undefined;
 }
 

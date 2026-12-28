@@ -6,7 +6,7 @@ license: MIT
 
 # Choose photos
 
-Uses three tools from the `contact-sheet` MCP server: `find_photos`, `more_photos` and `get_photos`. If they aren't available, tell the user how to add them: `npx add-mcp contact-sheet-mcp --name contact-sheet`.
+Uses these tools from the `contact-sheet` MCP server: `find_photos`, `more_photos`, `get_photos` and, when Unsplash is set up, `photo_used`. If they aren't available, tell the user how to add them: `npx add-mcp contact-sheet-mcp --name contact-sheet`.
 
 ## What makes a photo right
 
@@ -20,7 +20,7 @@ If something important is unclear, ask, or say what you assumed.
 2. **Search.** Put up to 4 search phrases in one `find_photos` call to compare the results side by side. Include the style, mood, era or brand if the user gave one. The sites match words, so shorter ones find more.
 3. **Look at the sheets** with the user's request in mind. `more_photos` shows the next results, for one search phrase or all, without using up another search.
 4. **Look closer.** Photos on a sheet are cropped. `get_photos` shows up to 6 whole, with their links, credits and licences.
-5. **Use them however this project handles images.** The tools save nothing.
+5. **Use them however this project handles images.** The tools save nothing. If you used a photo from Unsplash, call `photo_used` with its number.
 6. **Say why you chose them**, so the user can correct you.
 
 ## Licences
