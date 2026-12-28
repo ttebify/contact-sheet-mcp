@@ -93,7 +93,9 @@ export function creativeCommons(code: unknown, version: unknown): Licence {
         commercial ? "" : "NOT for commercial use",
         edit ? "" : "no edited versions",
         alike ? "edits keep the same licence" : "",
-      ].filter(Boolean).join(", "),
+      ]
+        .filter(Boolean)
+        .join(", "),
       can: `Use ${edit ? "and edit " : ""}it${commercial ? " for any purpose, including commercially" : " for non-commercial purposes"}.`,
       must: CREDIT + (alike ? " Share any edited version under the same licence." : ""),
       cannot: limits.filter(Boolean).join(" "),

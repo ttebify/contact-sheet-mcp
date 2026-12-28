@@ -6,8 +6,6 @@ import { pexels } from "./pexels.ts";
 import { pixabay } from "./pixabay.ts";
 import { unsplash } from "./unsplash.ts";
 
-export const SOURCE_IDS = ["openverse", "pexels", "pixabay", "unsplash"] as const;
-
 /** Unfilled placeholders such as "${PIXABAY_API_KEY}" count as no key. */
 function setting(env: NodeJS.ProcessEnv, name: string): string | undefined {
   const value = env[name]?.trim();

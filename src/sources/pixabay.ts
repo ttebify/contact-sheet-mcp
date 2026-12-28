@@ -58,20 +58,23 @@ export function pixabay(net: Net, cache: Cache, key: string): Source {
         const fileUrl = cleanLink(item.largeImageURL);
         if (!pageUrl || !fileUrl) return [];
         const creator = cleanText(item.user, "Unknown creator");
-        return [{
-          key: `pixabay:${item.id}`,
-          source: "Pixabay",
-          creator,
-          creatorUrl: item.user_id ? `https://pixabay.com/users/${item.user_id}/` : undefined,
-          pageUrl,
-          fileUrl,
-          ...largeSize(item.imageWidth, item.imageHeight),
-          tileUrl: item.webformatURL.replace(/_640(\.\w+)$/, "_340$1"),
-          previewUrl: item.largeImageURL,
-          licence: PIXABAY,
-          credit: `Photo by ${creator} on Pixabay, ${pageUrl}`,
-          sourceRule: "Pixabay doesn't allow linking to its image files permanently, and this link expires. Use a downloaded copy.",
-        }];
+        return [
+          {
+            key: `pixabay:${item.id}`,
+            source: "Pixabay",
+            creator,
+            creatorUrl: item.user_id ? `https://pixabay.com/users/${item.user_id}/` : undefined,
+            pageUrl,
+            fileUrl,
+            ...largeSize(item.imageWidth, item.imageHeight),
+            tileUrl: item.webformatURL.replace(/_640(\.\w+)$/, "_340$1"),
+            previewUrl: item.largeImageURL,
+            licence: PIXABAY,
+            credit: `Photo by ${creator} on Pixabay, ${pageUrl}`,
+            sourceRule:
+              "Pixabay doesn't allow linking to its image files permanently, and this link expires. Use a downloaded copy.",
+          },
+        ];
       });
     },
   };
