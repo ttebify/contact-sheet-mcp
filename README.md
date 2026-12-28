@@ -1,8 +1,8 @@
 # Contact Sheet MCP
 
-<img src="docs/brand/banner.png" alt="Contact Sheet MCP: lets an AI agent choose stock photos by looking at them. Beside the name, a sheet of numbered photos has A8, a coffee cup, circled in red.">
+<img src="docs/brand/banner.png" alt="Contact Sheet MCP: shows your AI agent more stock photos, so it can choose a better one. Beside the name, a sheet of numbered photos has A8, a coffee cup, circled in red.">
 
-An MCP server that lets your AI agent search stock photos and see them side by side, on numbered sheets.
+This MCP server shows your AI agent dozens of stock photos in a single search, so it has more variety to compare and a better chance of finding the right one. It can take [less than half the time](#results), and use far fewer tokens per photo, than an agent left to work it out for itself.
 
 **[Read the docs](https://ttebify.github.io/contact-sheet-mcp/)** for the tools, photo sources, licences and privacy.
 

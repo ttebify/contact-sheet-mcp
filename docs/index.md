@@ -4,7 +4,7 @@ import PhotoSteps from "./.vitepress/theme/PhotoSteps.vue";
 
 # Introduction
 
-Contact Sheet MCP lets an AI agent choose stock photos by looking at them.
+Contact Sheet MCP shows your AI agent dozens of stock photos in a single search. It sees more variety and compares the photos side by side, so it has a better chance of finding the right one. It can take [less than half the time](#results), and use far fewer tokens per photo, than an agent left to work it out for itself.
 
 ## The usual ways
 
