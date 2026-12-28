@@ -4,7 +4,6 @@ import { UserError } from "../types.ts";
 
 export const size = z.number().int().positive().max(200_000).optional().catch(undefined);
 
-/** Reads the list of photos in a reply, skipping any that aren't as documented. */
 export function valid<T extends z.ZodType>(body: unknown, field: string, item: T): z.output<T>[] {
   const list = (body as Record<string, unknown> | undefined)?.[field];
   if (!Array.isArray(list)) throw new UserError("The photo source sent a reply that couldn't be read.");

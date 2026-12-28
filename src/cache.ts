@@ -97,13 +97,11 @@ export class Cache {
     }
   }
 
-  /** Prunes at once, then every hour. The timer never keeps the process running. */
   keepPruned(): void {
     void this.prune();
     setInterval(() => void this.prune(), HOUR).unref();
   }
 
-  /** Deletes our own files once they are a day old, and touches nothing else. */
   async prune(): Promise<void> {
     try {
       for (const name of await readdir(this.#dir)) {

@@ -83,7 +83,6 @@ function read(data: Buffer) {
   return sharp(data, { limitInputPixels: 60_000_000, failOn: "error" }).autoOrient().timeout({ seconds: 10 });
 }
 
-/** Cuts a photo to its place on the sheet. Throws if the photo is unusable. */
 export async function makeTile(data: Buffer, orientation: Orientation): Promise<Buffer> {
   const { columns, tileHeight } = GRIDS[orientation];
   return read(data)
@@ -101,7 +100,6 @@ async function compose(width: number, height: number, parts: OverlayOptions[]): 
   return { data, width, height };
 }
 
-/** Tiles come from makeTile. */
 export async function buildSheet(tiles: Labelled[], orientation: Orientation): Promise<Picture> {
   const { columns, tileHeight } = GRIDS[orientation];
   const rows = Math.ceil(tiles.length / columns);
@@ -121,7 +119,6 @@ export async function buildSheet(tiles: Labelled[], orientation: Orientation): P
   return compose(WIDTH, rows * tileHeight, parts);
 }
 
-/** Places whole photos side by side, as large as the space allows. */
 export async function buildPreview(photos: Labelled[]): Promise<Picture> {
   const ready = await Promise.all(
     photos.map(async ({ label, image }) => {

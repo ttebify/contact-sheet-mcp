@@ -2,7 +2,6 @@ import { UserError } from "./types.ts";
 
 export type Fetch = typeof globalThis.fetch;
 
-/** The only sites this server ever connects to. */
 const ALLOWED_HOSTS = new Set([
   "api.openverse.org",
   "pixabay.com",

@@ -3,7 +3,6 @@ import type { Usage } from "./types.ts";
 export interface Licence {
   name: string;
   url: string;
-  /** A few words for the one-line list. */
   short: string;
   can: string;
   must: string;
@@ -49,7 +48,6 @@ export const PEXELS: Licence = {
 
 const CREDIT = "Credit the creator, link to the licence, and say if you changed it, including cropping.";
 
-/** Turns an Openverse licence code, such as "by-sa", into plain words. */
 export function creativeCommons(code: unknown, version: unknown): Licence {
   const id = typeof code === "string" ? code.toLowerCase() : "";
   const number = typeof version === "string" && /^\d\.\d$/.test(version) ? version : undefined;
