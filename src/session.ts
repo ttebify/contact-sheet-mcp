@@ -12,13 +12,29 @@ const PHOTOS_PER_THEME = 12;
 
 interface Search {
   orientation: Orientation;
-  themes: { query: string; waiting: Photo[] }[];
+  themes: Theme[];
   seen: Set<string>;
+  /** Photos that failed while others loaded. They get one more try. */
+  retried: Set<string>;
+}
+
+interface Theme {
+  query: string;
+  waiting: Photo[];
+  /** Why there may be no photos at all. */
+  outcome: "found" | "nothing" | "failed";
+  /** Photos given up on, because they never loaded. */
+  lost: number;
 }
 
 interface Loaded {
   photo: Photo;
   tile: Buffer;
+}
+
+interface Group {
+  loaded: Loaded[];
+  failed: number;
 }
 
 export interface FindInput {
@@ -63,9 +79,9 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
         [`None of those sources are set up. Ready now: ${ids.join(", ")}.`, ...toTell(problems)].join("\n"),
       );
 
-    let failures = 0;
-    const found = await Promise.all(
-      queries.map(async (query) => {
+    const themes = await Promise.all(
+      queries.map(async (query): Promise<Theme> => {
+        let failures = 0;
         const lists = await Promise.all(
           wanted.map(async (source) => {
             try {
@@ -77,7 +93,9 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
             }
           }),
         );
-        return interleave(lists);
+        const waiting = interleave(lists);
+        const outcome = waiting.length ? "found" : failures === wanted.length ? "failed" : "nothing";
+        return { query, waiting, outcome, lost: 0 };
       }),
     );
 
@@ -89,15 +107,16 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     const { columns, rows } = GRIDS[input.orientation];
     const search: Search = {
       orientation: input.orientation,
-      themes: queries.map((query, i) => ({ query, waiting: found[i]! })),
+      themes,
       seen: new Set(),
+      retried: new Set(),
     };
-    const foundAny = found.some((list) => list.length);
+    const foundAny = themes.some(({ outcome }) => outcome === "found");
     const wantedSheets = input.sheets ?? Math.ceil((queries.length * PHOTOS_PER_THEME) / (columns * rows));
     const unloaded = new Set<string>();
     const result = await showNext(search, search.themes, wantedSheets, toTell(problems), [...notes], unloaded);
     if (result) return result;
-    const allFailed = failures === queries.length * wanted.length;
+    const allFailed = themes.every(({ outcome }) => outcome === "failed");
     if (!foundAny && !wanted.some((source) => source.id === "openverse"))
       notes.add('Openverse wasn\'t searched. To include it, set sources to ["openverse"].');
     const reason = foundAny ? noneLoaded(unloaded) : "No photos found. Try fewer or simpler words.";
@@ -119,9 +138,10 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     const unloaded = new Set<string>();
     const result = await showNext(search, themes, input.sheets, [], [], unloaded);
     if (result) return result;
-    return unloaded.size
-      ? text(noneLoaded(unloaded), true)
-      : text("That's everything these searches found. Try different words with find_photos.");
+    if (themes.some(({ waiting }) => waiting.length)) return text(noneLoaded(unloaded), true);
+    const lost = themes.reduce((sum, theme) => sum + theme.lost, 0);
+    const except = lost ? `, apart from ${lost} ${lost === 1 ? "photo" : "photos"} that couldn't be loaded` : "";
+    return text(`That's everything these searches found${except}. Try different words with find_photos.`);
   }
 
   async function showNext(
@@ -135,7 +155,7 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     const { orientation } = search;
     const perSheet = GRIDS[orientation].columns * GRIDS[orientation].rows;
     const groups = await takeNext(themes, perSheet * count, search, net, unloaded);
-    const all = groups.flat();
+    const all = groups.flatMap(({ loaded }) => loaded);
     if (!all.length) return undefined;
 
     const labels = new Map<Loaded, string>();
@@ -152,12 +172,13 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
       pictures.push((await buildSheet(tiles, orientation)).data);
     }
 
-    const lines = groups.flatMap((group, i) => {
-      const { query, waiting } = themes[i]!;
+    const lines = groups.flatMap(({ loaded, failed }, i) => {
+      const theme = themes[i]!;
+      const { query, waiting } = theme;
       const left = waiting.filter((photo) => !search.seen.has(photo.key)).length;
       return [
-        `"${query}"${group.length ? "" : ": nothing found"}${left ? ` (${left} more waiting)` : ""}`,
-        ...group.map((item) => `${labels.get(item)}  ${summary(item.photo)}`),
+        `"${query}"${loaded.length ? "" : `: ${whyEmpty(theme, failed)}`}${left ? ` (${left} more waiting)` : ""}`,
+        ...loaded.map((item) => `${labels.get(item)}  ${summary(item.photo)}`),
       ];
     });
     return withPictures(
@@ -166,7 +187,7 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     );
   }
 
-  async function getPhotos(numbers: string[]): Promise<CallToolResult> {
+  function lookUp(numbers: string[]) {
     const labels = [...new Set(numbers.map((n) => n.toUpperCase()))];
     const chosen: { label: string; photo: Photo }[] = [];
     const unknown: string[] = [];
@@ -180,7 +201,11 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
       ? `Not on any sheet from this session: ${unknown.join(", ")}. Numbers are forgotten when the server restarts, so search again if needed.`
       : "";
     if (!chosen.length) throw new UserError(missing);
+    return { labels, chosen, missing };
+  }
 
+  async function getPhotos(numbers: string[]): Promise<CallToolResult> {
+    const { labels, chosen, missing } = lookUp(numbers);
     const notes = missing ? [missing] : [];
     const images: Labelled[] = [];
     await Promise.all(
@@ -188,13 +213,6 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
         const image = await loadPreview(photo, net);
         if (image) images.push({ label, image });
         else notes.push(`${label} couldn't be shown larger. Its details are still below.`);
-        const source = sources.find((s) => photo.key.startsWith(`${s.id}:`));
-        if (!photo.reportUseUrl || !source?.reportUse || reported.has(photo.key)) return;
-        reported.add(photo.key);
-        await source.reportUse(photo).catch(() => {
-          reported.delete(photo.key);
-          notes.push(`Unsplash couldn't be told that ${label} was chosen.`);
-        });
       }),
     );
     images.sort((a, b) => labels.indexOf(a.label) - labels.indexOf(b.label));
@@ -207,16 +225,39 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     return images.length ? withPictures([(await buildPreview(images)).data], body) : text(body);
   }
 
-  return { findPhotos, morePhotos, getPhotos };
+  /** Only Unsplash asks for this. Looking at a photo doesn't count, so the agent has to say when it's used. */
+  async function photosUsed(numbers: string[]): Promise<CallToolResult> {
+    const { chosen, missing } = lookUp(numbers);
+    let failed = false;
+    const lines = await Promise.all(
+      chosen.map(async ({ label, photo }) => {
+        const source = sources.find((s) => photo.key.startsWith(`${s.id}:`));
+        if (!source?.reportUse) return `${label} doesn't need reporting. Only Unsplash asks for it.`;
+        if (reported.has(photo.key)) return `Unsplash already knows that ${label} was used.`;
+        reported.add(photo.key);
+        try {
+          await source.reportUse(photo);
+          return `Unsplash was told that ${label} was used.`;
+        } catch (error) {
+          reported.delete(photo.key);
+          failed = true;
+          return `Unsplash couldn't be told that ${label} was used. ${message(error)}`;
+        }
+      }),
+    );
+    return text([...lines, ...(missing ? [missing] : [])].join("\n"), failed);
+  }
+
+  return { findPhotos, morePhotos, getPhotos, photosUsed };
 }
 
 async function takeNext(
   themes: Search["themes"],
   places: number,
-  { seen, orientation }: Search,
+  { seen, retried, orientation }: Search,
   net: Net,
   unloaded: Set<string>,
-): Promise<Loaded[][]> {
+): Promise<Group[]> {
   const groups: Loaded[][] = themes.map(() => []);
   const failed: { photo: Photo; group: number }[] = [];
   // One round for the first choices, and two more to fill gaps.
@@ -254,19 +295,30 @@ async function takeNext(
     // The site is probably blocked. More rounds of timeouts could outlast the agent's own time limit.
     if (!groups.flat().length) break;
   }
-  // If nothing loaded, the site or connection is down, so keep the photos for another try.
-  if (!groups.flat().length) {
-    for (const { photo, group } of failed) {
-      seen.delete(photo.key);
-      themes[group]!.waiting.push(photo);
+  // Keep them for another try. If nothing loaded, the site or connection is down, so that try doesn't count.
+  const anyLoaded = groups.some((group) => group.length);
+  for (const { photo, group } of failed) {
+    const theme = themes[group]!;
+    if (retried.has(photo.key)) {
+      theme.lost++;
+      continue;
     }
+    if (anyLoaded) retried.add(photo.key);
+    seen.delete(photo.key);
+    theme.waiting.push(photo);
   }
-  return groups;
+  return groups.map((loaded, i) => ({ loaded, failed: failed.filter(({ group }) => group === i).length }));
 }
 
 /** Goes above the photos: agents left problems out of their answer when these came after a long list. */
 const toTell = (problems: Set<string>) =>
   problems.size ? ["Tell the user:", ...[...problems].map((problem) => `- ${problem}`)] : [];
+
+function whyEmpty({ outcome }: Theme, failed: number): string {
+  if (outcome === "failed") return "couldn't be searched";
+  if (outcome === "nothing") return "nothing found";
+  return failed ? "photos were found, but couldn't be loaded" : "all its photos have been shown";
+}
 
 const noneLoaded = (reasons: Set<string>) =>
   ["Photos were found, but none could be loaded. Try again.", ...[...reasons].slice(0, 3)].join("\n");

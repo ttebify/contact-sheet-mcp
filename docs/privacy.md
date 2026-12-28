@@ -7,7 +7,7 @@ The server runs on your computer. It has no account and no tracking of its own.
 Only Openverse, Pixabay, Unsplash and Pexels. It refuses to connect anywhere else, even if one of them redirects it.
 
 - **Each site you search** receives your search words and, if you set one, your key for that site.
-- **Unsplash is told** when `get_photos` returns one of its photos, as its API rules ask.
+- **Unsplash is told** when your agent says it used one of its photos, with `photo_used`, as its API rules ask. Looking at photos isn't reported.
 
 ## What it stores
 

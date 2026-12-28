@@ -192,3 +192,67 @@ test("an agent that can't see photos is told to say so, and has page links to gi
   const { text } = await call("get_photos", { photos: ["A1", "A2", "A3", "A4", "A5", "A6"] });
   assert.equal(text.match(/^Page: https:\/\/www\.flickr\.com\/photos\/x\/\d+$/gm)?.length, 6);
 });
+
+/** Search phrases "a" and "b" find photos numbered from 101 and 201. `broken` says which of them can't load. */
+async function twoPhrases(found: { a: number; b: number }, broken: (n: number) => boolean = () => false) {
+  const site = await openverseSite();
+  return connect(
+    fakeFetch((url) => {
+      const query = url.searchParams.get("q") as "a" | "b" | null;
+      if (query)
+        return json({
+          results: Array.from({ length: found[query] }, (_, i) => openverseItem((query === "a" ? 101 : 201) + i)),
+        });
+      const n = Number(/(\d{12})\/thumb/.exec(url.pathname)?.[1]);
+      return broken(n) ? new Response("", { status: 500 }) : site(url);
+    }),
+  );
+}
+const both = { queries: ["a", "b"], orientation: "portrait" };
+const shown = (text: string) => [...text.matchAll(/Creator (\d+) /g)].map((m) => Number(m[1]));
+
+test("a phrase whose photos were all shown isn't reported as finding nothing", async () => {
+  const { call } = await twoPhrases({ a: 12, b: 20 });
+  await call("find_photos", both);
+  const { text } = await call("more_photos", { sheet: "A" });
+  assert.match(text, /^"a": all its photos have been shown$/m);
+  assert.doesNotMatch(text, /nothing found/);
+});
+
+test("a phrase that really finds nothing still says so", async () => {
+  const { call } = await twoPhrases({ a: 5, b: 0 });
+  assert.match((await call("find_photos", both)).text, /^"b": nothing found$/m);
+});
+
+test("a phrase whose photos didn't load says that, and they get another try", async () => {
+  let down = true;
+  const { call } = await twoPhrases({ a: 10, b: 10 }, (n) => down && n > 200);
+  const first = await call("find_photos", both);
+  assert.match(first.text, /^"b": photos were found, but couldn't be loaded \(10 more waiting\)$/m);
+  down = false;
+  assert.deepEqual(
+    shown((await call("more_photos", { sheet: "A" })).text),
+    Array.from({ length: 10 }, (_, i) => 201 + i),
+  );
+  assert.match((await call("more_photos", { sheet: "A" })).text, /everything these searches found\./);
+});
+
+test("photos that never load are given up on, and counted at the end", async () => {
+  const { call } = await twoPhrases({ a: 10, b: 10 }, (n) => n > 200);
+  await call("find_photos", both);
+  for (let i = 0; i < 2; i++) {
+    const { text, isError } = await call("more_photos", { sheet: "A" });
+    assert.equal(isError, false);
+    assert.match(text, /everything these searches found, apart from 10 photos that couldn't be loaded/);
+  }
+});
+
+test("a phrase that couldn't be searched isn't reported as finding nothing", async () => {
+  const site = await openverseSite();
+  const { call } = await connect(
+    fakeFetch((url) => (url.searchParams.get("q") === "b" ? new Response("", { status: 429 }) : site(url))),
+  );
+  const { text } = await call("find_photos", both);
+  assert.match(text, /^Tell the user:\n- Openverse's limit/);
+  assert.match(text, /^"b": couldn't be searched$/m);
+});

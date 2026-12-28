@@ -572,3 +572,41 @@ test("a photo id can't change which address is fetched", async () => {
   await (await connect(site)).call("find_photos", find);
   assert.ok(site.calls.every((c) => /\/images\/($|[0-9a-f-]{36}\/thumb\/$)/.test(c.url.pathname)));
 });
+
+test("the Unsplash key is only sent to that photo's own download address", async () => {
+  const image = new Uint8Array(await photo());
+  const addresses = [
+    "https://evil.com/photos/u0/download",
+    "http://api.unsplash.com/photos/u1/download",
+    "https://images.unsplash.com/photos/u2/download",
+    "https://api.unsplash.com/photos/other/download",
+    "https://api.unsplash.com/photos/u4/../../me",
+    { nested: true },
+    undefined,
+  ];
+  const site = fakeFetch((url) =>
+    url.pathname === "/search/photos"
+      ? json({
+          results: addresses.map((download_location, i) => ({
+            id: `u${i}`,
+            width: 400,
+            height: 600,
+            urls: { raw: `https://images.unsplash.com/photo-${i}` },
+            links: { html: `https://unsplash.com/photos/u${i}`, download_location },
+            user: { name: "A", username: "a" },
+          })),
+        })
+      : url.hostname === "images.unsplash.com"
+        ? new Response(image)
+        : json({}),
+  );
+  const { call } = await connect({ ...site, env: { UNSPLASH_ACCESS_KEY: "UNSSECRET" } });
+  assert.match((await call("find_photos", { ...find, sources: ["unsplash"] })).text, /^A7 /m);
+  const before = site.calls.length;
+  for (const [i] of addresses.entries()) {
+    const { text, isError } = await call("photo_used", { photos: [`A${i + 1}`] });
+    assert.equal(isError, true);
+    assert.match(text, /couldn't be told/);
+  }
+  assert.equal(site.calls.length, before);
+});

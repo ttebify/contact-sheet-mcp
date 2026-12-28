@@ -7,6 +7,7 @@ Your agent calls these for you. This page explains what each one accepts and ret
 | [`find_photos`](#find-photos) | Search, and see many photos at once |
 | [`more_photos`](#more-photos) | See the next photos from the same search |
 | [`get_photos`](#get-photos) | See a few larger, with links, credits and licences |
+| [`photo_used`](#photo-used) | Tell Unsplash that you used its photo |
 
 ## find_photos
 
@@ -91,3 +92,13 @@ Note: Openverse doesn't verify licences. Confirm it on the photo's page.
 ```
 
 It saves nothing. Downloading or linking to the photo is up to you and your agent.
+
+## photo_used
+
+Tells Unsplash that you used one of its photos, which its [API rules](https://help.unsplash.com/en/articles/2511258-guideline-triggering-a-download) ask for. It adds to the photo's download count. Your agent only has this tool if you've added an Unsplash key.
+
+| Input | Required | What it accepts |
+|---|---|---|
+| `photos` | Yes | 1 to 6 numbers of photos you've used, such as `["A8"]` |
+
+Looking at a photo with `get_photos` doesn't count as using it. Photos from other sites don't need this.

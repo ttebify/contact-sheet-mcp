@@ -15,7 +15,7 @@ const Item = z.object({
   height: size,
   // Paid Unsplash+ photos are served from another site, so this leaves them out.
   urls: z.object({ raw: z.string().refine((u) => isAllowedUrl(u) && new URL(u).hostname === "images.unsplash.com") }),
-  links: z.object({ html: z.unknown() }),
+  links: z.object({ html: z.unknown(), download_location: z.unknown().optional() }),
   user: z.object({ name: z.unknown(), username: z.string().regex(/^[\w-]{1,60}$/) }),
 });
 
@@ -25,6 +25,13 @@ function sized(raw: string, width: number): string {
   for (const [name, value] of Object.entries({ w: String(width), fit: "max", fm: "jpg", q: "80" }))
     url.searchParams.set(name, value);
   return url.href;
+}
+
+/** Unsplash asks for its own address, with its ixid. Our key goes with it, so it must be this photo's. */
+function downloadAddress(value: unknown, id: string): string | undefined {
+  if (!isAllowedUrl(value)) return undefined;
+  const url = new URL(value);
+  return url.hostname === "api.unsplash.com" && url.pathname === `/photos/${id}/download` ? url.href : undefined;
 }
 
 export function unsplash(net: Net, cache: Cache, key: string): Source {
@@ -76,16 +83,16 @@ export function unsplash(net: Net, cache: Cache, key: string): Source {
             licence: UNSPLASH,
             credit: `Photo by ${creator} (${creatorUrl}) on Unsplash (https://unsplash.com/?${REFERRAL})`,
             sourceRule:
-              "Unsplash asks API users to show the photo from this link. Change w= for another width, and keep the rest of the link.",
-            reportUseUrl: `https://api.unsplash.com/photos/${item.id}/download`,
+              "Unsplash asks API users to show the photo from this link. Change w= for another width, and keep the rest of the link. It also asks to be told when a photo is used, so once this one is, call photo_used with its number.",
+            reportUseUrl: downloadAddress(item.links.download_location, item.id),
           },
         ];
       });
     },
     async reportUse(photo) {
-      if (!photo.reportUseUrl) return;
+      if (!photo.reportUseUrl) throw new UserError("Unsplash didn't give a valid address for this.");
       const reply = await net.json(photo.reportUseUrl, { headers });
-      if (reply.status !== 200) throw new UserError(`Unsplash answered ${reply.status}.`);
+      if (reply.status !== 200) throw badStatus("Unsplash", reply.status);
     },
   };
 }
