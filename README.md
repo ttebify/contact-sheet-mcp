@@ -2,6 +2,11 @@
 
 <img src="docs/brand/banner.png" alt="Contact Sheet MCP: shows your AI agent more stock photos, so it can choose a better one. Beside the name, a sheet of numbered photos has A8, a coffee cup, circled in red.">
 
+[![npm version](https://img.shields.io/npm/v/contact-sheet-mcp)](https://www.npmjs.com/package/contact-sheet-mcp)
+[![CI](https://github.com/ttebify/contact-sheet-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ttebify/contact-sheet-mcp/actions/workflows/ci.yml)
+[![Glama score](https://glama.ai/mcp/servers/ttebify/contact-sheet-mcp/badges/score.svg)](https://glama.ai/mcp/servers/ttebify/contact-sheet-mcp)
+[![MIT license](https://img.shields.io/npm/l/contact-sheet-mcp)](LICENSE)
+
 This MCP server shows your AI agent dozens of stock photos in a single search, so it has more variety to compare and a better chance of finding the right one. It can take [less than half the time](#results), and use far fewer tokens per photo, than an agent left to work it out for itself.
 
 **[Read the docs](https://ttebify.github.io/contact-sheet-mcp/)** for the tools, photo sources, licences and privacy.
