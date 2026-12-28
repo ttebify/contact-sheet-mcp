@@ -41,15 +41,18 @@ Add `-g` to install it for all your projects.
 
 ## Add photo sources
 
-It works straight away with Openverse, which allows 10 searches a day. Pixabay and Unsplash have far more polished photos, so it's worth adding at least one. Get a key, then include it when you install:
+It works straight away with Openverse, which allows 10 searches a day.
+
+For more polished photos, add a Pixabay or Unsplash key:
 
 ```bash
+# Run this as it is. It will ask for your keys.
 npx add-mcp contact-sheet-mcp --name contact-sheet \
   --env 'PIXABAY_API_KEY=${PIXABAY_API_KEY}' \
   --env 'UNSPLASH_ACCESS_KEY=${UNSPLASH_ACCESS_KEY}'
 ```
 
-It asks for the keys as it installs. They're stored in your agent's settings file, so use `-g` to keep them out of the project folder.
+Press Enter to skip a key. Add `-g` to keep keys out of your project folder.
 
 | Source | Setting |
 |---|---|
