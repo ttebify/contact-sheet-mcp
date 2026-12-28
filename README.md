@@ -76,10 +76,18 @@ This project uses Openverse, Pixabay, Unsplash and Pexels, but isn't endorsed or
 
 ```bash
 npm install
-npm test
+npm run check   # lint, formatting, types and tests
+npm run fix     # correct lint and formatting
 npm run build
 ```
 
-Adding a source means one new file in [src/sources](src/sources) and one line in its `index.ts`.
+The tests run the TypeScript directly, so they need Node 22.18 or later.
+
+To add a source:
+
+1. Write its search in a new file in [src/sources](src/sources), and add it to `index.ts` there.
+2. Add its id to `SOURCE_IDS` in [src/types.ts](src/types.ts).
+3. Add its licence to [src/licences.ts](src/licences.ts).
+4. Add its API and image hosts to `ALLOWED_HOSTS` in [src/fetch.ts](src/fetch.ts). The server refuses to connect anywhere else.
 
 [MIT](LICENSE)

@@ -22,7 +22,8 @@ const Item = z.object({
 /** Unsplash asks that every other part of its link, such as ixid, stays as it is. */
 function sized(raw: string, width: number): string {
   const url = new URL(raw);
-  for (const [name, value] of Object.entries({ w: String(width), fit: "max", fm: "jpg", q: "80" })) url.searchParams.set(name, value);
+  for (const [name, value] of Object.entries({ w: String(width), fit: "max", fm: "jpg", q: "80" }))
+    url.searchParams.set(name, value);
   return url.href;
 }
 
@@ -31,13 +32,21 @@ export function unsplash(net: Net, cache: Cache, key: string): Source {
   return {
     id: "unsplash",
     async search({ query, orientation }: SearchRequest) {
-      const params = new URLSearchParams({ query, orientation: SHAPE[orientation], content_filter: "high", per_page: "30" });
+      const params = new URLSearchParams({
+        query,
+        orientation: SHAPE[orientation],
+        content_filter: "high",
+        per_page: "30",
+      });
       const { body } = await cache.get(["unsplash", params.toString()], async () => {
         const reply = await net.json(`https://api.unsplash.com/search/photos?${params}`, { headers });
         if (reply.status === 429 || (reply.status === 403 && reply.headers.get("x-ratelimit-remaining") === "0")) {
-          throw new UserError("Unsplash's hourly limit is reached (50 requests an hour for new keys). Try again later.");
+          throw new UserError(
+            "Unsplash's hourly limit is reached (50 requests an hour for new keys). Try again later.",
+          );
         }
-        if (reply.status === 401 || reply.status === 403) throw new UserError("Unsplash didn't accept the key in UNSPLASH_ACCESS_KEY.");
+        if (reply.status === 401 || reply.status === 403)
+          throw new UserError("Unsplash didn't accept the key in UNSPLASH_ACCESS_KEY.");
         if (reply.status !== 200) throw new UserError(`Unsplash answered with an error (${reply.status}).`);
         return parseList(reply, "Unsplash", "results");
       });
@@ -48,22 +57,25 @@ export function unsplash(net: Net, cache: Cache, key: string): Source {
         const creator = cleanText(item.user.name, item.user.username);
         const creatorUrl = `https://unsplash.com/@${item.user.username}?${REFERRAL}`;
         const scale = item.width && item.height ? Math.min(1, 1600 / item.width) : undefined;
-        return [{
-          key: `unsplash:${item.id}`,
-          source: "Unsplash",
-          creator,
-          creatorUrl,
-          pageUrl: `${page}${page.includes("?") ? "&" : "?"}${REFERRAL}`,
-          fileUrl,
-          width: scale && Math.round(item.width! * scale),
-          height: scale && Math.round(item.height! * scale),
-          tileUrl: sized(item.urls.raw, 400),
-          previewUrl: sized(item.urls.raw, 1080),
-          licence: UNSPLASH,
-          credit: `Photo by ${creator} (${creatorUrl}) on Unsplash (https://unsplash.com/?${REFERRAL})`,
-          sourceRule: "Unsplash asks API users to show the photo from this link. Change w= for another width, and keep the rest of the link.",
-          reportUseUrl: `https://api.unsplash.com/photos/${item.id}/download`,
-        }];
+        return [
+          {
+            key: `unsplash:${item.id}`,
+            source: "Unsplash",
+            creator,
+            creatorUrl,
+            pageUrl: `${page}${page.includes("?") ? "&" : "?"}${REFERRAL}`,
+            fileUrl,
+            width: scale && Math.round(item.width! * scale),
+            height: scale && Math.round(item.height! * scale),
+            tileUrl: sized(item.urls.raw, 400),
+            previewUrl: sized(item.urls.raw, 1080),
+            licence: UNSPLASH,
+            credit: `Photo by ${creator} (${creatorUrl}) on Unsplash (https://unsplash.com/?${REFERRAL})`,
+            sourceRule:
+              "Unsplash asks API users to show the photo from this link. Change w= for another width, and keep the rest of the link.",
+            reportUseUrl: `https://api.unsplash.com/photos/${item.id}/download`,
+          },
+        ];
       });
     },
     async reportUse(photo) {

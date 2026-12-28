@@ -10,7 +10,9 @@ export const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart
 export const tempDir = () => mkdtemp(join(tmpdir(), "contact-sheet-test-"));
 
 export const photo = (width = 400, height = 600, color = "#c84") =>
-  sharp({ create: { width, height, channels: 3, background: color } }).jpeg().toBuffer();
+  sharp({ create: { width, height, channels: 3, background: color } })
+    .jpeg()
+    .toBuffer();
 
 export const json = (body: unknown, init?: ResponseInit) => new Response(JSON.stringify(body), init);
 
@@ -56,7 +58,12 @@ export async function openverseSite(items: object[] = Array.from({ length: 20 },
   };
 }
 
-export async function connect(options: { fetch: Fetch; env?: Record<string, string>; cacheDir?: string; timeoutMs?: number }) {
+export async function connect(options: {
+  fetch: Fetch;
+  env?: Record<string, string>;
+  cacheDir?: string;
+  timeoutMs?: number;
+}) {
   const server = createApp({ ...options, env: options.env ?? {}, cacheDir: options.cacheDir ?? (await tempDir()) })();
   const client = new Client({ name: "test", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -68,7 +75,10 @@ export async function connect(options: { fetch: Fetch; env?: Record<string, stri
       const content = result.content as { type: string; text?: string; data?: string }[];
       return {
         isError: result.isError === true,
-        text: content.filter((c) => c.type === "text").map((c) => c.text).join("\n"),
+        text: content
+          .filter((c) => c.type === "text")
+          .map((c) => c.text)
+          .join("\n"),
         image: content.filter((c) => c.type === "image").map((c) => Buffer.from(c.data!, "base64"))[0],
         images: content.filter((c) => c.type === "image").length,
       };

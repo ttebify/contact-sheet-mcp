@@ -1,5 +1,8 @@
 import type { Licence } from "./licences.ts";
 
+export const SOURCE_IDS = ["openverse", "pexels", "pixabay", "unsplash"] as const;
+export type SourceId = (typeof SOURCE_IDS)[number];
+
 export type Orientation = "portrait" | "landscape" | "square";
 export type Usage = "any" | "commercial" | "commercial_and_edit";
 
@@ -31,7 +34,7 @@ export interface SearchRequest {
 }
 
 export interface Source {
-  id: "openverse" | "pexels" | "pixabay" | "unsplash";
+  id: SourceId;
   search(request: SearchRequest): Promise<Photo[]>;
   /** Something the agent should know after a search, such as searches left today. */
   note?(): string | undefined;

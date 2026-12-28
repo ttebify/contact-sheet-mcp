@@ -1,6 +1,6 @@
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
@@ -13,7 +13,10 @@ const names = ["find_photos", "more_photos", "get_photos"];
 test("works with a current MCP client", async () => {
   const client = new Client({ name: "new", version: "1" });
   await client.connect(new StdioClientTransport(command));
-  assert.deepEqual((await client.listTools()).tools.map((t) => t.name), names);
+  assert.deepEqual(
+    (await client.listTools()).tools.map((t) => t.name),
+    names,
+  );
   assert.equal((await client.callTool({ name: "get_photos", arguments: { photos: ["A1"] } })).isError, true);
   await client.close();
 });
@@ -21,7 +24,10 @@ test("works with a current MCP client", async () => {
 test("works with an older MCP client", async () => {
   const client = new OldClient({ name: "old", version: "1" });
   await client.connect(new OldTransport(command));
-  assert.deepEqual((await client.listTools()).tools.map((t) => t.name), names);
+  assert.deepEqual(
+    (await client.listTools()).tools.map((t) => t.name),
+    names,
+  );
   assert.match(client.getInstructions() ?? "", /numbered picture/);
   assert.equal((await client.callTool({ name: "get_photos", arguments: { photos: ["A1"] } })).isError, true);
   await client.close();

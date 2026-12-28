@@ -15,7 +15,12 @@ export function cleanText(value: unknown, fallback: string, max = 60): string {
     .trim();
   if (!flat) return fallback;
   const chars = [...flat];
-  return chars.length > max ? `${chars.slice(0, max - 1).join("").trim()}…` : flat;
+  return chars.length > max
+    ? `${chars
+        .slice(0, max - 1)
+        .join("")
+        .trim()}…`
+    : flat;
 }
 
 /** Characters that are legal in a URL but dangerous when an agent pastes it into a shell. */

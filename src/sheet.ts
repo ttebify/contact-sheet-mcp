@@ -1,9 +1,9 @@
 import sharp, { type OverlayOptions } from "sharp";
-import type { Orientation } from "./types.ts";
-import { UserError } from "./types.ts";
+import { drawLabel } from "./label.ts";
+import { type Orientation, UserError } from "./types.ts";
 
 /** The longest side most Claude models accept before shrinking an image. */
-export const WIDTH = 1568;
+const WIDTH = 1568;
 const PREVIEW_MAX_HEIGHT = 1176;
 const GAP = 4;
 const BACKGROUND = { r: 255, g: 255, b: 255 };
@@ -19,54 +19,10 @@ export interface Labelled {
   image: Buffer;
 }
 
-export interface Picture {
+interface Picture {
   data: Buffer;
   width: number;
   height: number;
-}
-
-/** How Claude counts the cost of an image. */
-export const tokens = (p: { width: number; height: number }) => Math.ceil(p.width / 28) * Math.ceil(p.height / 28);
-
-// 5 × 7 dots per character. Drawing the labels ourselves means they look the same
-// on a computer with no fonts installed, and no outside text enters the picture.
-const FONT: Record<string, string> = {
-  "0": "01110 10001 10011 10101 11001 10001 01110", "1": "00100 01100 00100 00100 00100 00100 01110",
-  "2": "01110 10001 00001 00110 01000 10000 11111", "3": "11110 00001 00001 01110 00001 00001 11110",
-  "4": "00010 00110 01010 10010 11111 00010 00010", "5": "11111 10000 11110 00001 00001 10001 01110",
-  "6": "00110 01000 10000 11110 10001 10001 01110", "7": "11111 00001 00010 00100 01000 01000 01000",
-  "8": "01110 10001 10001 01110 10001 10001 01110", "9": "01110 10001 10001 01111 00001 00010 01100",
-  A: "01110 10001 10001 11111 10001 10001 10001", B: "11110 10001 10001 11110 10001 10001 11110",
-  C: "01110 10001 10000 10000 10000 10001 01110", D: "11110 10001 10001 10001 10001 10001 11110",
-  E: "11111 10000 10000 11110 10000 10000 11111", F: "11111 10000 10000 11110 10000 10000 10000",
-  G: "01110 10001 10000 10111 10001 10001 01110", H: "10001 10001 10001 11111 10001 10001 10001",
-  J: "00111 00010 00010 00010 00010 10010 01100", K: "10001 10010 10100 11000 10100 10010 10001",
-  L: "10000 10000 10000 10000 10000 10000 11111", M: "10001 11011 10101 10101 10001 10001 10001",
-  N: "10001 11001 10101 10011 10001 10001 10001", P: "11110 10001 10001 11110 10000 10000 10000",
-  Q: "01110 10001 10001 10001 10101 10010 01101", R: "11110 10001 10001 11110 10100 10010 10001",
-  S: "01111 10000 10000 01110 00001 00001 11110", T: "11111 00100 00100 00100 00100 00100 00100",
-  U: "10001 10001 10001 10001 10001 10001 01110", V: "10001 10001 10001 10001 10001 01010 00100",
-  W: "10001 10001 10001 10101 10101 11011 10001", X: "10001 10001 01010 00100 01010 10001 10001",
-  Y: "10001 10001 01010 00100 00100 00100 00100", Z: "11111 00001 00010 00100 01000 10000 11111",
-};
-
-function drawLabel(label: string, dot = 3) {
-  const padding = 2 * dot;
-  const width = label.length * 6 * dot - dot + 2 * padding;
-  const height = 7 * dot + 2 * padding;
-  const pixels = Buffer.alloc(width * height * 3);
-  [...label].forEach((character, index) => {
-    (FONT[character] ?? "").split(" ").forEach((row, y) => {
-      [...row].forEach((on, x) => {
-        if (on !== "1") return;
-        for (let dy = 0; dy < dot; dy++) {
-          const start = ((padding + y * dot + dy) * width + padding + (index * 6 + x) * dot) * 3;
-          pixels.fill(255, start, start + dot * 3);
-        }
-      });
-    });
-  });
-  return { input: pixels, raw: { width, height, channels: 3 as const } };
 }
 
 /** Only ordinary photo formats reach the image library. */
@@ -155,7 +111,9 @@ export async function buildPreview(photos: Labelled[]): Promise<Picture> {
     let left = 0;
     for (const item of row.items) {
       const itemWidth = Math.max(1, Math.floor(row.height * item.shape));
-      const image = await sharp(item.data).resize(itemWidth, row.height, { fit: "contain", background: BACKGROUND }).toBuffer();
+      const image = await sharp(item.data)
+        .resize(itemWidth, row.height, { fit: "contain", background: BACKGROUND })
+        .toBuffer();
       parts.push({ input: image, left, top });
       parts.push({ ...drawLabel(item.label, 4), left: left + 6, top: top + 6 });
       left += itemWidth + GAP;

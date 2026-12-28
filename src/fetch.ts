@@ -108,7 +108,11 @@ export class Net {
             url = target;
             continue;
           }
-          return { status: response.status, headers: response.headers, body: await readCapped(response, options.maxBytes, first.hostname) };
+          return {
+            status: response.status,
+            headers: response.headers,
+            body: await readCapped(response, options.maxBytes, first.hostname),
+          };
         }
         throw new UserError(`${first.hostname} redirected too many times.`);
       } catch (error) {

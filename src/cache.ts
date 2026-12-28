@@ -66,7 +66,10 @@ export class Cache {
 
   async #read(name: string): Promise<{ savedAt: number; body: unknown } | undefined> {
     try {
-      const file = await open(join(this.#dir, `${name}.json`), constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+      const file = await open(
+        join(this.#dir, `${name}.json`),
+        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+      );
       try {
         const info = await file.stat();
         if (!info.isFile() || info.size > MAX_FILE) return undefined;
