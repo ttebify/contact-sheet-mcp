@@ -10,7 +10,7 @@ Uses three tools from the `contact-sheet` MCP server: `find_photos`, `more_photo
 
 ## What makes a photo right
 
-Only the user and the job decide that. Take it from what they asked for and where the photo will go. Don't add standards of your own. Any quality can be the point: a visible logo, a dark or blurry shot, a crowded scene, a staged pose, a dated look.
+Take it from what the user asked for and where the photo will go.
 
 If something important is unclear, ask, or say what you assumed.
 
