@@ -12,7 +12,7 @@ Ask your agent for photos. It searches, looks at the sheets, and picks by number
 
 ## Results
 
-The same request in Claude Code, five times with this MCP and five times without. These are the middle results:
+The same request in Claude Code, five times with this MCP and five times without. The MCP had free Pixabay and Unsplash keys. These are the middle results:
 
 | | Without it | With this MCP |
 |---|--:|--:|
