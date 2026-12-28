@@ -31,7 +31,7 @@ export interface FindInput {
 
 export interface MoreInput {
   sheet: string;
-  themes?: string[] | undefined;
+  queries?: string[] | undefined;
   sheets: number;
 }
 
@@ -103,10 +103,12 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net) {
       throw new UserError(
         `There's no sheet ${input.sheet.toUpperCase()} in this session. Search again with find_photos.`,
       );
-    const names = input.themes?.map((theme) => theme.toLowerCase());
+    const names = input.queries?.map((query) => query.toLowerCase());
     const themes = search.themes.filter(({ query }) => !names || names.includes(query.toLowerCase()));
     if (!themes.length)
-      throw new UserError(`Themes on that sheet: ${search.themes.map(({ query }) => `"${query}"`).join(", ")}.`);
+      throw new UserError(
+        `Search phrases on that sheet: ${search.themes.map(({ query }) => `"${query}"`).join(", ")}.`,
+      );
     return (
       (await showNext(search, themes, input.sheets, [])) ??
       text("That's everything these searches found. Try different words with find_photos.")

@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- Source for banner.png. Open at 1280 × 400 and take a screenshot at 2x to rebuild it. -->
+<html lang="en-GB">
+<meta charset="utf-8">
+<title>Contact Sheet MCP banner</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: transparent; }
+  .banner { position: relative; width: 1280px; height: 400px; overflow: hidden; border-radius: 20px; background: #1b1b1f; color: #fff; font-family: "Avenir Next", "Nunito Sans", sans-serif; }
+  .words { position: absolute; left: 64px; top: 0; height: 100%; width: 510px; display: flex; flex-direction: column; justify-content: center; }
+  .words img { width: 76px; margin: 0 0 24px -3px; }
+  h1 { font-size: 55px; line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; }
+  p { margin-top: 18px; font-size: 25px; line-height: 1.35; font-weight: 500; color: #d2d0d6; }
+  /* Three rows and four columns of the real sheet, in black and white like a printed one. */
+  .sheet { position: absolute; left: 584px; top: -46px; width: 1306px; height: 653px; background: url("../public/example-sheet.jpg") 0 0 / 1306px auto; filter: grayscale(1) contrast(1.05); }
+  svg { position: absolute; inset: 0; }
+</style>
+<div class="banner">
+  <div class="sheet"></div>
+  <div class="words">
+    <img src="logo-grease-pencil.svg" alt="">
+    <h1>Contact Sheet MCP</h1>
+    <p>Lets an AI agent choose stock photos by looking at them</p>
+  </div>
+  <svg viewBox="0 0 1280 400" fill="none" stroke="#e5483d" stroke-width="9" stroke-linecap="round">
+    <path d="M1022 101C940 88 846 92 806 104C776 114 772 150 774 204C776 268 800 298 910 299C1020 300 1058 270 1056 200C1054 128 1010 100 868 109"/>
+  </svg>
+</div>
+</html>
