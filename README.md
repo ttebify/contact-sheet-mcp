@@ -43,7 +43,7 @@ Add `-g` to install it for all your projects.
 
 It works straight away with Openverse, which allows 10 searches a day.
 
-For more polished photos, add a Pixabay or Unsplash key. Run this as it is, and it will ask for your keys:
+For more polished photos, add a Pixabay or Unsplash key. **Run this as it is**, and it will ask for your keys:
 
 ```bash
 npx add-mcp contact-sheet-mcp --name contact-sheet \
