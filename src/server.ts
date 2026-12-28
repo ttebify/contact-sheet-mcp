@@ -60,7 +60,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
         title: "Find photos",
         description:
           "Search stock photos and see the results as numbered pictures (24 to 32 photos each), with a line for each photo: photographer, source, size and licence. " +
-          `Results for all the search phrases in one call share the pictures, so they can be compared side by side. Adult-content filters are on for every site except Pexels, which doesn't offer one. Ready sources: ${ids.join(", ")}.` +
+          `Results for all the search phrases in one call share the pictures, so they can be compared side by side. Adult-content filters are on for every site except Pexels, which doesn't offer one. You can filter by shape, licence and source. Ready sources: ${ids.join(", ")}.` +
           (usual.length < ids.length ? " Openverse is searched only if you name it in sources." : ""),
         inputSchema: z.object({
           queries: z
@@ -89,7 +89,9 @@ export function createApp(options: AppOptions = {}): () => McpServer {
             .min(1)
             .max(SOURCE_IDS.length)
             .optional()
-            .describe("Leave out for the usual sources."),
+            .describe(
+              `Search only these, out of the ready sources. Leave out to search the usual ones: ${usual.join(", ")}.`,
+            ),
         }),
         annotations: { readOnlyHint: true, openWorldHint: true },
       },
@@ -101,6 +103,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
         title: "More photos",
         description:
           "See the next photos from a search you already made, for all of its search phrases or only some. " +
+          "These are photos that search hasn't shown you yet. To see a photo larger, use get_photos. " +
           "It makes no new search, so it doesn't use up a source's limits.",
         inputSchema: z.object({
           sheet: z
@@ -125,8 +128,8 @@ export function createApp(options: AppOptions = {}): () => McpServer {
       {
         title: "Get photos",
         description:
-          "See up to 6 photos from a sheet larger and uncropped, and get each one's link, credit line, licence and original page. " +
-          "Photos on a sheet are cropped to fit, and these aren't. It saves nothing.",
+          "See up to 6 photos you choose from a sheet, larger and uncropped, and get each one's link, credit line, licence and original page. " +
+          "It shows the same photos, never new ones. Photos on a sheet are cropped to fit, and these aren't. It saves nothing.",
         inputSchema: z.object({
           photos: photoNumbers.describe('Numbers from a sheet, such as ["A7", "A12"].'),
         }),
