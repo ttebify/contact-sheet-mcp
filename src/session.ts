@@ -55,8 +55,7 @@ export function createSession(sources: Source[], usual: SourceId[], net: Net, se
     const notes = new Set<string>();
     const problems = new Set<string>();
     // Each setup problem is mentioned once, and again only if that source is asked for.
-    for (const [id, problem] of setup)
-      if (unmentioned.delete(id) || (input.sources?.includes(id) && !ids.includes(id))) problems.add(problem);
+    for (const [id, problem] of setup) if (unmentioned.delete(id) || input.sources?.includes(id)) problems.add(problem);
     for (const id of input.sources ?? [])
       if (!ids.includes(id) && !setup.has(id)) notes.add(`${id} was skipped because it has no key.`);
     if (!wanted.length)
@@ -252,6 +251,8 @@ async function takeNext(
       if (item) groups[item.group]!.push(item);
       else failed.push(picks[i]!);
     });
+    // The site is probably blocked. More rounds of timeouts could outlast the agent's own time limit.
+    if (!groups.flat().length) break;
   }
   // If nothing loaded, the site or connection is down, so keep the photos for another try.
   if (!groups.flat().length) {

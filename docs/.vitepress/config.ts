@@ -4,7 +4,7 @@ const REPO = "https://github.com/ttebify/contact-sheet-mcp";
 
 export default defineConfig({
   title: "Contact Sheet MCP",
-  description: "An MCP server that lets an AI agent choose stock photos by looking at them.",
+  description: "An MCP server that shows your AI agent more stock photos, so it can choose a better one.",
   lang: "en-GB",
   base: "/contact-sheet-mcp/",
   cleanUrls: true,

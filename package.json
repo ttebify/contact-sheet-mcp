@@ -1,7 +1,7 @@
 {
   "name": "contact-sheet-mcp",
   "version": "0.1.0",
-  "description": "An MCP server that shows an AI agent many stock photos in one numbered picture, so it can choose by looking. Every photo comes with its link, credit and licence.",
+  "description": "An MCP server that shows your AI agent dozens of stock photos in a single search, so it can compare more and choose a better one. Every photo comes with its link, credit and licence.",
   "license": "MIT",
   "author": "Justice Ekemezie",
   "homepage": "https://ttebify.github.io/contact-sheet-mcp/",
@@ -28,7 +28,7 @@
     "skills"
   ],
   "engines": {
-    "node": ">=20.9"
+    "node": ">=20.10"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
