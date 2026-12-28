@@ -4,7 +4,7 @@ import type { Net } from "../fetch.ts";
 import { allows, creativeCommons } from "../licences.ts";
 import { cleanLink, cleanText } from "../text.ts";
 import { type Photo, type SearchRequest, type Source, UserError } from "../types.ts";
-import { parseJson, size, valid } from "./shared.ts";
+import { parseJson, parseList, size, valid } from "./shared.ts";
 
 const API = "https://api.openverse.org/v1";
 const SHAPE = { portrait: "tall", landscape: "wide", square: "square" } as const;
@@ -67,7 +67,7 @@ export function openverse(net: Net, cache: Cache, account?: { id: string; secret
         if (reply.status !== 200) throw new UserError(`Openverse answered with an error (${reply.status}).`);
         const left = reply.headers.get("x-ratelimit-available-anon_search");
         if (left && /^\d{1,4}$/.test(left)) searchesLeft = Math.min(searchesLeft ?? Infinity, Number(left));
-        return parseJson(reply, "Openverse");
+        return parseList(reply, "Openverse", "results");
       });
       return valid(body, "results", Item).flatMap((item): Photo[] => {
         const licence = creativeCommons(item.license, item.license_version);

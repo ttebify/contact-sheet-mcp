@@ -14,6 +14,13 @@ export function valid<T extends z.ZodType>(body: unknown, field: string, item: T
   });
 }
 
+/** Checks for the list before the reply is cached, so a bad reply isn't kept for a day. */
+export function parseList(reply: Reply, name: string, field: string): unknown {
+  const body = parseJson(reply, name);
+  if (!Array.isArray((body as Record<string, unknown> | null)?.[field])) throw new UserError(`${name} sent a reply that couldn't be read.`);
+  return body;
+}
+
 export function parseJson(reply: Reply, name: string): unknown {
   try {
     return JSON.parse(reply.body.toString("utf8"));

@@ -51,7 +51,7 @@ export function createApp(options: AppOptions = {}): () => McpServer {
   const sheets = new Map<string, { photos: Photo[]; search: Search }>();
   const reported = new Set<string>();
   let sheetCount = 0;
-  void cache.prune();
+  cache.keepPruned();
 
   function nextLetter(): string {
     const index = sheetCount++;

@@ -64,7 +64,7 @@ It returns enough sheets to compare about 12 photos per theme, or up to 3 if the
 ## Good to know
 
 - **Check licences before you publish.** Openverse doesn't verify them. A licence also doesn't cover the people, brands or artwork in a photo.
-- **What it stores:** searches are kept for 24 hours in your computer's cache folder, because Pixabay requires it. Photos and keys are never stored. You can delete the folder at any time: `~/Library/Caches/contact-sheet-mcp` on a Mac, `~/.cache/contact-sheet-mcp` on Linux, `%LOCALAPPDATA%\contact-sheet-mcp` on Windows.
+- **What it stores:** searches are reused for 24 hours from your computer's cache folder, because Pixabay requires it. Older ones are deleted when the server starts and every hour while it runs. Photos and keys are never stored. You can delete the folder at any time: `~/Library/Caches/contact-sheet-mcp` on a Mac, `~/.cache/contact-sheet-mcp` on Linux, `%LOCALAPPDATA%\contact-sheet-mcp` on Windows.
 - **What it connects to:** only Openverse, Pixabay, Unsplash and Pexels.
 - **Unsplash is told** when `get_photos` returns one of its photos, as its API rules ask.
 - **Adult content** is filtered using each site's own filter, which can miss things.
