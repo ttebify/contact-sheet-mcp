@@ -2,23 +2,17 @@
 
 <img src="docs/brand/banner.png" alt="Contact Sheet MCP: lets an AI agent choose stock photos by looking at them. Beside the name, a sheet of numbered photos has A8, a coffee cup, circled in red.">
 
-This MCP server puts dozens of stock photos into numbered pictures, so your agent can compare them side by side. It picks by number, then gets each photo's link, credit and licence.
+An MCP server that lets your AI agent search stock photos and see them side by side, on numbered sheets.
 
 **[Read the docs](https://ttebify.github.io/contact-sheet-mcp/)** for the tools, photo sources, licences and privacy.
 
 ## How it works
 
-You ask for photos and say what they're for. Your agent makes one search, and gets back a sheet like this:
+Ask your agent for photos. It searches, looks at the sheets, and picks by number to get each photo's link, credit and licence.
 
-![A contact sheet of 24 photos in 4 rows. A1 to A12 are coffee cups, and A13 to A24 are snowy forests.](docs/public/example-sheet.jpg)
+## Results
 
-*The sheet from a search for "coffee cup" and "snowy forest". These photos are all CC0: free to use, no credit needed.*
-
-It can ask for more, or look closer at the ones it likes, such as A8 and A15. It then gets their links, credit lines and licences.
-
-## Nine times the photos, in less than half the time
-
-I gave Claude Code the same request five times with this MCP, and five times without it. These are the middle results:
+The same request in Claude Code, five times with this MCP and five times without. These are the middle results:
 
 | | Without it | With this MCP |
 |---|--:|--:|
@@ -28,7 +22,7 @@ I gave Claude Code the same request five times with this MCP, and five times wit
 | Cost | $0.21 | **$0.15** |
 | Tokens added | **21,000** | 23,000 |
 
-This was one request, tested with Claude Sonnet 5.6 and free Pixabay and Unsplash keys. The photos weren't scored for quality. [See the full results](https://ttebify.github.io/contact-sheet-mcp/#results), including other ways agents find photos.
+Photo quality wasn't scored. [How this was tested](https://ttebify.github.io/contact-sheet-mcp/#results).
 
 ## Install
 
